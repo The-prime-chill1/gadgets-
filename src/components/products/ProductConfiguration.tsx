@@ -13,7 +13,7 @@ export function ProductConfiguration({ product, initial, quick = false }: { prod
   const variants = activeVariants(product)
   const [choice, setChoice] = useState(initial)
   const [quantity, setQuantity] = useState(1)
-  const { add, toggleWish, toggleCompare, compare, wishlist, busy } = useStore()
+  const { add, toggleWish, toggleCompare, compare, wishlist } = useStore()
   const currency = useSettings().data?.currency
   const variant = variants.find(v => v.id === choice) ?? preferredVariant(variants)
   const keys = [...new Set(variants.flatMap(v => Object.keys(v.options ?? {})))].filter(k => !['cosmetic-condition','physical-defects','included-accessories','battery-health','warranty'].includes(k))
@@ -45,8 +45,8 @@ export function ProductConfiguration({ product, initial, quick = false }: { prod
           return <fieldset key={key}><legend>{titleCase(key)}</legend><div className="options">{values.map(value => <button key={value} type="button" aria-pressed={getValue(key,variant) === value} onClick={() => pick(key,value)}>{key === 'condition' ? conditionLabel(value) : value}</button>)}</div></fieldset>
         })}</div>
         <div className="purchase-actions"><label className="quantity-label">Quantity<input aria-label="Quantity" type="number" min={1} max={Math.min(20,variant.stock)} value={quantity} disabled={!variant.stock} onChange={e => setQuantity(Math.max(1,Math.min(variant.stock,20,Number(e.target.value) || 1)))} /></label>
-          <button type="button" className="button primary" disabled={busy || !variant.stock || product.demo} onClick={() => add(variant.id,quantity,variant.stock)}><ShoppingBag size={17} /> {product.demo ? 'DEMO ITEM' : 'ADD TO CART'}</button>
-          <button type="button" className="icon-button" aria-label="Toggle wishlist" aria-pressed={wish} disabled={busy} onClick={() => toggleWish(product.id)}><Heart size={20} fill={wish ? 'currentColor' : 'none'} /></button>
+          <button type="button" className="button primary" disabled={!variant.stock || product.demo} onClick={() => add(variant.id,quantity,variant.stock)}><ShoppingBag size={17} /> {product.demo ? 'DEMO ITEM' : 'ADD TO CART'}</button>
+          <button type="button" className="icon-button" aria-label="Toggle wishlist" aria-pressed={wish} onClick={() => toggleWish(product.id)}><Heart size={20} fill={wish ? 'currentColor' : 'none'} /></button>
           <button type="button" className="icon-button" aria-label="Toggle comparison" aria-pressed={compared} onClick={() => toggleCompare(product.id)}><Scale size={20} /></button>
         </div>
         {!quick && variant.condition !== 'new' && <dl className="specs">{['battery-health','cosmetic-condition','physical-defects','included-accessories','warranty'].filter(k => variant.options[k]).map(k => <div key={k}><dt>{titleCase(k)}</dt><dd>{variant.options[k]}</dd></div>)}</dl>}

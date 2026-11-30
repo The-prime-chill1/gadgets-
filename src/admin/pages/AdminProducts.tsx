@@ -1,15 +1,15 @@
 import { useState,type FormEvent } from 'react'
-import { useMutation,useQuery } from '@tanstack/react-query'
+import { useMutation,useQuery,useQueryClient } from '@tanstack/react-query'
 import { Link,useNavigate,useParams } from 'react-router-dom'
 import { ArrowLeft,Copy,Plus,Trash2 } from 'lucide-react'
 import { AdminTitle,Pages,MediaField,formText,optional,majorToMinor,mapText,stringMap,requireMedia,useAdminRefresh } from '../components/AdminUI'
 import { Dialog,Empty,ErrorMessage,Spinner } from '@/components/common/Feedback'
 import { Image } from '@/components/common/Image'
-import { cloneProduct,deleteImage,deleteProduct,deleteVariant,getAdminProduct,getAdminProducts,saveImage,saveProduct,saveVariant } from '@/services/admin'
+import { addProductBrand,cloneProduct,deleteImage,deleteProduct,deleteVariant,getAdminProduct,getAdminProducts,saveImage,saveProduct,saveVariant } from '@/services/admin'
 import { getBrands,getCategories } from '@/services/store'
 import { conditionLabel,money,slugify } from '@/lib/format'
 import { useSettings } from '@/hooks/useCatalogue'
-import type { Product,Variant } from '@/types/store'
+import type { Brand,Product,Variant } from '@/types/store'
 
 export function AdminProducts() {
   const [search,setSearch]=useState('')
@@ -70,13 +70,32 @@ export function AdminProduct() {
   const current=useQuery({queryKey:['admin-product',id],queryFn:()=>getAdminProduct(id!),enabled:!!id})
   const categories=useQuery({queryKey:['categories'],queryFn:getCategories})
   const brands=useQuery({queryKey:['brands'],queryFn:getBrands})
+  const cache = useQueryClient()
   const currency=useSettings().data?.currency
   const navigate=useNavigate()
   const refresh=useAdminRefresh()
   const [variant,setVariant]=useState<Variant|null>()
   const [confirm,setConfirm]=useState<{kind:'product'|'variant';id:string}>()
   const [saved,setSaved]=useState(false)
+  const [addingBrand, setAddingBrand] = useState(false)
+  const [brandChoice, setBrandChoice] = useState<string>()
   const p=current.data
+  const brand = useMutation({
+    mutationFn: async (form: FormData) => {
+      const name = formText(form, 'name')
+      const slug = slugify(name)
+      if (!name || !slug) throw new Error('Enter a brand name with letters or numbers.')
+      const existing = brands.data?.find(item => item.slug === slug)
+      return existing ?? await addProductBrand(name, slug)
+    },
+    onSuccess: item => {
+      cache.setQueryData<Brand[]>(['brands'], previous =>
+        [...(previous ?? []).filter(brand => brand.id !== item.id), item].sort((a, b) => a.name.localeCompare(b.name)))
+      setBrandChoice(item.id)
+      setAddingBrand(false)
+      refresh()
+    },
+  })
   const save=useMutation({mutationFn:async (data:FormData)=>{
     const slug=formText(data,'slug')||slugify(formText(data,'name'))
     if(slug==='iphone-18-concept')throw new Error('This slug is reserved for the homepage design study.')
@@ -95,8 +114,10 @@ export function AdminProduct() {
     <div className="stack"><form className="panel stack" key={id??'new'} onSubmit={submit}>
       <div className="form-grid"><label>Name<input name="name" defaultValue={p?.name} required maxLength={120} /></label><label>Slug<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" defaultValue={p?.slug} placeholder="Created from the name when blank" /></label>
       <label>Category<select required name="category_id" defaultValue={p?.category_id??''}><option value="">Select category</option>{categories.data?.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
-      <label>Brand<select required name="brand_id" defaultValue={p?.brand_id??''}><option value="">Select brand</option>{brands.data?.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label></div>
-      {(!brands.data?.length||!categories.data?.length)&&<p>Add a <Link to="/admin/brands" className="accent">brand</Link> and <Link to="/admin/categories" className="accent">category</Link> before saving.</p>}
+      <div className="product-brand-field"><label>Brand<select required name="brand_id" value={brandChoice ?? p?.brand_id ?? ''} onChange={event => setBrandChoice(event.target.value)}><option value="">Select brand</option>{brands.data?.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+        <button className="button subtle" type="button" onClick={() => { brand.reset(); setAddingBrand(true) }}><Plus size={16} /> Add brand</button>
+      </div></div>
+      {!categories.data?.length && <p>Add a <Link to="/admin/categories" className="accent">category</Link> before saving.</p>}
       <label>Description<textarea name="description" rows={4} defaultValue={p?.description} /></label>
       <div className="form-grid"><label>Warranty<textarea name="warranty" defaultValue={p?.warranty} /></label><label>Delivery information<textarea name="delivery_info" defaultValue={p?.delivery_info} /></label></div>
       <label>Specifications<textarea name="specifications" rows={5} defaultValue={mapText(p?.specifications)} placeholder={'Display = …\nProcessor = …\nBattery = …'} /><small>One Key = Value per line.</small></label>
@@ -109,6 +130,13 @@ export function AdminProduct() {
       {!p.product_variants.length?<p className="muted">Add a variant to set price, stock and configurations.</p>:<div className="table-wrap"><table><thead><tr><th>SKU</th><th>Condition</th><th>Price</th><th>Stock</th><th>Actions</th></tr></thead><tbody>{p.product_variants.map(v=><tr key={v.id}><td>{v.sku}</td><td>{conditionLabel(v.condition)}</td><td>{money(v.price,currency)}</td><td>{v.stock}</td><td><div className="inline-fields"><button className="button subtle" onClick={()=>setVariant(v)}>Edit</button><button className="icon-button" aria-label={'Delete '+v.sku} onClick={()=>setConfirm({kind:'variant',id:v.id})}><Trash2 size={16} /></button></div></td></tr>)}</tbody></table></div>}
     </section><GalleryEditor product={p} /></>}
     </div>
+    {addingBrand && <Dialog title="Add brand" close={() => setAddingBrand(false)}><form className="stack" onSubmit={event => {
+      event.preventDefault(); brand.mutate(new FormData(event.currentTarget))
+    }}>
+      <label>Brand name<input name="name" required maxLength={100} placeholder="e.g. Apple" /></label>
+      {brand.isError && <ErrorMessage error={brand.error} />}
+      <button className="button primary" disabled={brand.isPending}>Save brand</button>
+    </form></Dialog>}
     {p&&variant!==undefined&&<VariantEditor product={p} variant={variant??undefined} close={()=>setVariant(undefined)} />}
     {confirm&&<Dialog title={'Delete '+confirm.kind+'?'} close={()=>setConfirm(undefined)}><div className="stack"><p>The listing will be removed. Existing order receipts will retain their saved details.</p>{remove.isError&&<ErrorMessage error={remove.error} />}<button className="button danger" disabled={remove.isPending} onClick={()=>remove.mutate()}>Confirm deletion</button></div></Dialog>}
   </>

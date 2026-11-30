@@ -1,25 +1,84 @@
-import { useQuery } from '@tanstack/react-query'
+﻿import { useQuery } from '@tanstack/react-query'
+import { ArrowDownRight, ArrowRight, Boxes, Clock3, Package, Plus, ReceiptText, ShoppingBag, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { Bar,BarChart,CartesianGrid,Line,LineChart,ResponsiveContainer,Tooltip,XAxis,YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { getOverview } from '@/services/admin'
-import { ErrorMessage,Spinner } from '@/components/common/Feedback'
-import { AdminTitle } from '../components/AdminUI'
-import { money,titleCase } from '@/lib/format'
+import { Spinner } from '@/components/common/Feedback'
+import { AdminDataError, AdminTitle } from '../components/AdminUI'
+import { money, titleCase } from '@/lib/format'
+
+const chartColors = ['#0065cc', '#16876b', '#945ad4']
 
 export default function AdminOverview() {
-  const q=useQuery({queryKey:['admin-overview'],queryFn:getOverview})
-  if(q.isPending)return <Spinner />
-  if(q.isError)return <ErrorMessage error={q.error} retry={()=>void q.refetch()} />
-  const d=q.data
-  const metrics=[['Products',d.products],['Orders',d.orders],['Customers',d.customers],['Recorded revenue',d.revenue.length?d.revenue.map(r=>money(r.amount,r.currency)).join(' / '):'No payments recorded'],['Pending orders',d.pending],['Completed orders',d.completed],['Low-stock variants',d.low],['Out-of-stock variants',d.out]]
-  const charts=[{title:'Order statistics',data:d.status.map(row=>({...row,name:titleCase(row.name)})),field:'value'},{title:'Sales performance',data:d.best,field:'units'},{title:'Popular categories',data:d.categories,field:'units'}]
-  const dateRows=[...new Set(d.trend.map(r=>r.date))].map(date=>({date,...Object.fromEntries(d.trend.filter(r=>r.date===date).map(r=>[r.currency,r.amount/100]))}))
-  return <><AdminTitle title="Store overview" /><div className="metric-grid">{metrics.map(([label,value])=><article className="panel metric" key={label}><span>{label}</span><strong>{value}</strong></article>)}</div>
-    <div className="admin-order-grid">
-      <section className="panel"><h2>Revenue trends</h2>{dateRows.length?<ResponsiveContainer width="100%" height={240}><LineChart data={dateRows}><CartesianGrid strokeDasharray="4 4" /><XAxis dataKey="date" /><YAxis /><Tooltip />{d.revenue.map((r,i)=><Line key={r.currency} type="monotone" dataKey={r.currency} stroke={['#285cf7','#1e8861','#945ad4'][i%3]} strokeWidth={2} />)}</LineChart></ResponsiveContainer>:<p className="muted">Verified payments will appear here.</p>}</section>
-      {charts.map(chart=><section className="panel" key={chart.title}><h2>{chart.title}</h2>{chart.data.length?<ResponsiveContainer width="100%" height={240}><BarChart data={chart.data}><CartesianGrid strokeDasharray="4 4" /><XAxis dataKey="name" tick={{fontSize:11}} /><YAxis allowDecimals={false} /><Tooltip /><Bar dataKey={chart.field} fill="#285cf7" radius={[4,4,0,0]} /></BarChart></ResponsiveContainer>:<p className="muted">No data yet.</p>}</section>)}
-      <section className="panel"><h2>Recent orders</h2>{d.recent_orders.length?<ul className="clean-list">{d.recent_orders.map(o=><li key={o.id}><Link to={'/admin/orders/'+o.id}>{o.reference}</Link><small>{titleCase(o.status)}</small></li>)}</ul>:<p className="muted">No orders yet.</p>}</section>
-      <section className="panel"><h2>Recent customers</h2>{d.recent_customers.length?<ul className="clean-list">{d.recent_customers.map(c=><li key={c.id}><strong>{c.full_name||c.email}</strong><small>{new Date(c.created_at).toLocaleDateString('en-NG')}</small></li>)}</ul>:<p className="muted">No customers yet.</p>}</section>
-      <section className="panel"><h2>Best sellers</h2>{d.best.length?<ul className="clean-list">{d.best.map(product=><li key={product.name}>{product.name}<small>{product.units} sold</small></li>)}</ul>:<p className="muted">Delivered sales will appear here.</p>}</section>
-    </div></>
+  const overview = useQuery({ queryKey: ['admin-overview'], queryFn: getOverview })
+  const data = overview.data
+  const metrics = data ? [
+    { label: 'Orders', value: data.orders, Icon: ShoppingBag },
+    { label: 'Customers', value: data.customers, Icon: Users },
+    { label: 'Products', value: data.products, Icon: Package },
+    { label: 'Recorded revenue', value: data.revenue.map(row => money(row.amount, row.currency)).join(' / ') || 'No payments', Icon: ReceiptText },
+  ] : []
+  const charts = data ? [
+    { title: 'Orders by status', rows: data.status.map(row => ({ ...row, name: titleCase(row.name) })), field: 'value', empty: 'Order statuses will appear here.' },
+    { title: 'Best sellers', rows: data.best, field: 'units', empty: 'Delivered sales will appear here.' },
+    { title: 'Popular categories', rows: data.categories, field: 'units', empty: 'Category sales will appear here after delivery.' },
+  ] : []
+  const trend = data?.trend ?? []
+  const dates = [...new Set(trend.map(row => row.date))].map(date => ({
+    date, ...Object.fromEntries(trend.filter(row => row.date === date).map(row => [row.currency, row.amount / 100])),
+  }))
+  const currencies = [...new Set(trend.map(row => row.currency))]
+
+  return <div className="admin-overview">
+    <AdminTitle title="Store overview">
+      <div className="inline-fields overview-actions">
+        <Link className="button subtle" to="/admin/products/new"><Plus size={16} /> Add product</Link>
+        <Link className="button primary" to="/admin/orders/new"><Plus size={16} /> New order</Link>
+      </div>
+    </AdminTitle>
+    {overview.isPending ? <div className="panel"><Spinner label="Loading store overview" /></div>
+      : overview.isError ? <AdminDataError error={overview.error} retry={() => void overview.refetch()} feature="Store overview" />
+      : data && <>
+        <div className="metric-grid">{metrics.map(({ label, value, Icon }) => <article className="panel metric" key={label}>
+          <span className="metric-icon" aria-hidden="true"><Icon size={19} /></span><span>{label}</span><strong>{value}</strong>
+        </article>)}</div>
+        <div className="overview-status" aria-label="Orders and stock">
+          <Link to="/admin/orders"><Clock3 size={17} /><span><strong>{data.pending}</strong> pending orders</span><ArrowRight size={15} /></Link>
+          <Link to="/admin/orders"><ReceiptText size={17} /><span><strong>{data.completed}</strong> delivered orders</span><ArrowRight size={15} /></Link>
+          <Link to="/admin/inventory"><Boxes size={17} /><span><strong>{data.low}</strong> low-stock variants</span><ArrowRight size={15} /></Link>
+          <Link to="/admin/inventory"><ArrowDownRight size={17} /><span><strong>{data.out}</strong> out of stock</span><ArrowRight size={15} /></Link>
+        </div>
+        <div className="overview-columns">
+          <section className="panel overview-panel">
+            <h2>Revenue trends</h2>
+            {dates.length ? <ResponsiveContainer width="100%" height={225} minWidth={0}><LineChart data={dates}>
+              <CartesianGrid stroke="#e7e7ec" strokeDasharray="4 4" /><XAxis dataKey="date" /><YAxis width={64} />
+              <Tooltip formatter={(amount, currency) => money(Number(amount) * 100, String(currency))} />
+              {currencies.map((currency, index) => <Line key={currency} type="monotone" dataKey={currency} stroke={chartColors[index % chartColors.length]} strokeWidth={2.5} />)}
+            </LineChart></ResponsiveContainer> : <p className="overview-empty">Recorded payments will appear here.</p>}
+          </section>
+          <section className="panel overview-panel">
+            <div className="overview-panel-heading"><h2>Recent orders</h2><Link className="text-link" to="/admin/orders">All orders <ArrowRight size={14} /></Link></div>
+            {data.recent_orders.length ? <ul className="overview-list">
+              {data.recent_orders.map(order => <li key={order.id}><Link to={'/admin/orders/' + order.id}>{order.reference}</Link><span className="badge">{titleCase(order.status)}</span></li>)}
+            </ul> : <p className="overview-empty">No orders yet.</p>}
+          </section>
+          <section className="panel overview-panel">
+            <div className="overview-panel-heading"><h2>Recent customers</h2><Link className="text-link" to="/admin/customers">All customers <ArrowRight size={14} /></Link></div>
+            {data.recent_customers.length ? <ul className="overview-list">
+              {data.recent_customers.map(customer => <li key={customer.id}>
+                <strong>{customer.full_name || customer.email}</strong><time dateTime={customer.created_at}>{new Date(customer.created_at).toLocaleDateString('en-NG')}</time>
+              </li>)}
+            </ul> : <p className="overview-empty">Customers appear here after their first order.</p>}
+          </section>
+          {charts.map(chart => <section className="panel overview-panel" key={chart.title}>
+            <h2>{chart.title}</h2>
+            {chart.rows.length ? <ResponsiveContainer width="100%" height={225} minWidth={0}><BarChart data={chart.rows}>
+              <CartesianGrid stroke="#e7e7ec" strokeDasharray="4 4" /><XAxis dataKey="name" tick={{ fontSize: 11 }} />
+              <YAxis allowDecimals={false} /><Tooltip /><Bar dataKey={chart.field} fill={chartColors[0]} radius={[5, 5, 0, 0]} />
+            </BarChart></ResponsiveContainer> : <p className="overview-empty">{chart.empty}</p>}
+          </section>)}
+        </div>
+      </>}
+  </div>
 }

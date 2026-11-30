@@ -11,21 +11,26 @@ import { useSettings } from '@/hooks/useCatalogue'
 import { useAuth } from '@/hooks/useAuth'
 import { useReducedMotion } from 'framer-motion'
 import { titleCase } from '@/lib/format'
+import { conceptFinishes, conceptImage } from '@/components/three/showcaseFinishes'
 
 const ConceptScene = lazy(()=>import('@/components/three/ConceptScene'))
 function Concept() {
+  const [params] = useSearchParams()
+  const finish = conceptFinishes.find(item => item.slug === params.get('finish')) ?? conceptFinishes[0]
   const progress = useRef(0)
   const [turn,setTurn] = useState(0)
   const [ready,setReady] = useState(false)
+  const [inspect,setInspect] = useState(false)
   const reduced = useReducedMotion()
   return <section className="shell page">
-    <Seo title="iPhone 18 concept" image="/images/hero.webp" />
-    <div className="breadcrumb"><Link to="/">Home</Link> / iPhone 18 concept</div>
+    <Seo title="iPhone 18 Pro Max concept" image={conceptImage(finish)} />
+    <div className="breadcrumb"><Link to="/">Home</Link> / iPhone 18 Pro Max concept</div>
     <div className="product-detail"><div className="detail-visual concept-preview">
-      <img src="/images/hero.webp" alt="" className="hero-poster" />
-      {!reduced && <div className={`hero-canvas ${ready?'is-ready':''}`}><ErrorBoundary fallback={null}><Suspense fallback={null}><ConceptScene finish="#607bb9" progress={progress} single onReady={()=>setReady(true)} /></Suspense></ErrorBoundary></div>}
+      <img src={conceptImage(finish)} alt={finish.name + ' iPhone 18 Pro Max concept'} className="hero-poster" />
+      {inspect && <div className={`hero-canvas ${ready?'is-ready':''}`}><ErrorBoundary fallback={null}><Suspense fallback={null}><ConceptScene finish={finish.material} progress={progress} single showcase onReady={()=>setReady(true)} /></Suspense></ErrorBoundary></div>}
     </div>
-    <div className="detail-copy"><span className="eyebrow section-eyebrow">3D DESIGN STUDY</span><h1>iPhone 18 concept</h1><p>An independently designed concept inspired by the iPhone. Explore the design from different angles.</p>
+    <div className="detail-copy"><span className="eyebrow section-eyebrow">3D DESIGN STUDY</span><h1>iPhone 18 Pro Max concept</h1><p>Explore an independent iPhone-inspired design in {finish.name}.</p>
+      {!inspect && !reduced && <button type="button" className="button subtle" onClick={()=>setInspect(true)}>Inspect 3D concept</button>}
       {ready && <label>Rotate the concept<input type="range" min={0} max={100} value={turn} onChange={e=>{const value=Number(e.target.value);setTurn(value); progress.current=value/100}} /></label>}
       <Link className="button primary" to="/shop/phones">SHOP AVAILABLE PHONES <ArrowUpRight size={17} /></Link></div></div>
   </section>

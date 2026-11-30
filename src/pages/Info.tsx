@@ -5,7 +5,7 @@ import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-
 import { useSettings } from '@/hooks/useCatalogue'
 import { getFAQs, sendContact } from '@/services/store'
 import { whatsapp } from '@/lib/format'
-import { ErrorMessage, Spinner } from '@/components/common/Feedback'
+import { ErrorMessage } from '@/components/common/Feedback'
 import Seo from '@/components/common/Seo'
 
 export function About() {
@@ -30,9 +30,37 @@ export function Contact() {
   </div></div>
 }
 export function Faq() {
-  const q=useQuery({queryKey:['faqs'],queryFn:getFAQs})
-  return <div className="shell page"><Seo title="Frequently asked questions" /><div className="page-intro"><h1>FAQs<span>.</span></h1><p>Answers to common shopping and order questions.</p></div><div className="accordion">{q.isPending?<Spinner />:q.isError?<ErrorMessage error={q.error} />:q.data.length?q.data.map(item=><details key={item.id}><summary>{item.question}</summary><p>{item.answer}</p></details>):<p>Contact the store for questions about products and ordering.</p>}<Link className="text-link" to="/contact">Contact the store <ArrowUpRight size={16} /></Link></div></div>
+  const query = useQuery({ queryKey: ['faqs'], queryFn: getFAQs })
+  const answers = query.isSuccess ? query.data : shoppingFAQs
+  return <div className="shell page support-page">
+    <Seo title="Frequently asked questions" description="Answers about gadget condition, delivery, payment and order tracking at CHILL GADGETS." />
+    <div className="page-intro"><Link to="/policies" className="text-link">Store policies <ArrowUpRight size={16} /></Link>
+      <h1>Frequently asked questions<span>.</span></h1><p>Find answers about devices, ordering, delivery and after-sales support.</p>
+    </div>
+    <div className="support-layout">
+      <div className="accordion">
+        {answers.length ? answers.map(item => <details key={item.id}><summary>{item.question}</summary><p>{item.answer}</p></details>) : <p>Contact the store for questions about products and ordering.</p>}
+      </div>
+      <aside className="panel support-aside">
+        <h2>Still need help?</h2><p>Have your order reference or product name handy when you contact us.</p>
+        <Link className="text-link" to="/contact">Contact the store <ArrowUpRight size={16} /></Link>
+        <Link className="text-link" to="/track-order">Track an order <ArrowUpRight size={16} /></Link>
+      </aside>
+    </div>
+  </div>
 }
+
+const shoppingFAQs = [
+  { id: 'condition', question: 'What do brand new, UK-used and used mean?', answer: 'Brand new describes unused stock. UK-used describes devices previously used in the UK. Used describes other pre-owned stock. Check each listing for its condition.' },
+  { id: 'battery', question: 'Where can I see battery health?', answer: 'Battery health appears with the selected used-device configuration when the store has recorded it.' },
+  { id: 'warranty', question: 'Where can I check warranty information?', answer: 'Check the selected product and configuration, or contact the store to confirm the available coverage.' },
+  { id: 'delivery', question: 'How does delivery work?', answer: 'Enter your state and city at checkout to see the applicable delivery option. The store confirms delivery arrangements for locations without a listed fee.' },
+  { id: 'payment', question: 'How do I pay for my order?', answer: 'Place your order and save your reference. Confirm payment and delivery arrangements with the store.' },
+  { id: 'returns', question: 'How can I ask about a return?', answer: 'Contact the store with the item details and your order reference for current returns information.' },
+  { id: 'authenticity', question: 'Can I ask for product verification?', answer: 'Contact the store with the product name or SKU for the item-specific verification details you need.' },
+  { id: 'tracking', question: 'How do I track an order?', answer: 'Use the Track Order page and enter your order reference and checkout phone number.' },
+  { id: 'accessories', question: 'How do I check accessory compatibility?', answer: 'Compare the listed compatibility with your exact device model. Contact the store if your model is missing.' },
+]
 export function Policy() {
   const {pathname}=useLocation()
   const settings=useSettings().data

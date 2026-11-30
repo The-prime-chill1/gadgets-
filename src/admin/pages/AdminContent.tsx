@@ -6,7 +6,7 @@ import { Dialog,Empty,ErrorMessage,Spinner } from '@/components/common/Feedback'
 import { getAdminRows,saveAdminRow,deleteAdminRow,type AdminTable } from '@/services/admin'
 
 type Field = { key:string; label:string; kind?:'text'|'textarea'|'checkbox'|'price'|'number'|'date'|'media'|'link'; required?:boolean }
-type Config = { title:string; table:AdminTable; fields:Field[]; columns:string[]; readonly?:boolean }
+type Config = { title:string; table:AdminTable; fields:Field[]; columns:string[]; readonly?:boolean; deletable?:boolean }
 const textField=(key:string,label:string,required=false):Field=>({key,label,required})
 const image:Field={key:'image_url',label:'Image',kind:'media'}
 const active:Field={key:'active',label:'Active',kind:'checkbox'}
@@ -21,8 +21,8 @@ export const content:Record<string,Config>={
   delivery:{title:'Delivery zones',table:'delivery_zones',fields:[name,textField('state','State',true),textField('city','City (blank for state-wide)'),{key:'fee',label:'Delivery fee in store currency (blank for manual arrangement)',kind:'price'},active],columns:['name','state','city','fee','active']},
   faqs:{title:'FAQs',table:'faqs',fields:[textField('question','Question',true),{key:'answer',label:'Answer',kind:'textarea',required:true},{key:'position',label:'Display position',kind:'number'},active],columns:['question','position','active']},
   reviews:{title:'Reviews',table:'reviews',fields:[{key:'approved',label:'Published',kind:'checkbox'}],columns:['display_name','rating','body','approved']},
-  messages:{title:'Contact messages',table:'contact_messages',fields:[],columns:['name','email','message','created_at'],readonly:true},
-  subscribers:{title:'Newsletter subscribers',table:'newsletter_subscribers',fields:[],columns:['email','created_at'],readonly:true},
+  messages:{title:'Contact messages',table:'contact_messages',fields:[],columns:['name','email','message','created_at'],readonly:true,deletable:true},
+  subscribers:{title:'Newsletter subscribers',table:'newsletter_subscribers',fields:[],columns:['email','created_at'],readonly:true,deletable:true},
 }
 const labelOf=(s:string)=>s.replaceAll('_',' ').replace(/^./,x=>x.toUpperCase())
 function show(value:unknown,key:string) {
@@ -71,10 +71,21 @@ function ContentTable({config,withPromotions=false}:{config:Config;withPromotion
   const q=useQuery({queryKey:['admin-content',config.table,page],queryFn:()=>getAdminRows(config.table,page)})
   const refresh=useAdminRefresh()
   const save=useMutation({mutationFn:async(data:FormData)=>saveAdminRow(config.table,editing?String(editing.id):null,collect(config.fields,data)),onSuccess:()=>{setEditing(undefined);refresh()}})
-  const remove=useMutation({mutationFn:(id:string)=>deleteAdminRow(config.table,id),onSuccess:()=>{setDeleting(undefined);refresh()}})
+  const remove=useMutation({mutationFn:(id:string)=>deleteAdminRow(config.table,id),onSuccess:()=>{
+    if (q.data?.rows.length === 1 && page > 0) setPage(page - 1)
+    setDeleting(undefined)
+    refresh()
+  }})
+  const showActions = !config.readonly || config.deletable
   return <section className="panel stack"><div className="admin-title">{withPromotions?<h2>{config.title}</h2>:<h1>{config.title}</h1>}{!config.readonly&&config.table!=='reviews'&&<button className="button subtle" onClick={()=>{save.reset();setEditing(null)}}><Plus size={16} /> Add entry</button>}</div>
-    {q.isPending?<Spinner />:q.isError?<ErrorMessage error={q.error} />:!q.data.rows.length?<Empty title="No entries yet" />:<div className="table-wrap"><table><thead><tr>{config.columns.map(col=><th key={col}>{labelOf(col)}</th>)}{!config.readonly&&<th>Actions</th>}</tr></thead><tbody>
-      {q.data.rows.map(row=><tr key={String(row.id??row.email)}>{config.columns.map(col=><td key={col}>{show(row[col],col)}</td>)}{!config.readonly&&<td><div className="inline-fields"><button className="button subtle" onClick={()=>{save.reset();setEditing(row)}}>{config.table==='reviews'?'Moderate':'Edit'}</button><button className="icon-button" aria-label="Delete entry" onClick={()=>{remove.reset();setDeleting(String(row.id))}}><Trash2 size={16} /></button></div></td>}</tr>)}
+    {q.isPending?<Spinner />:q.isError?<ErrorMessage error={q.error} />:!q.data.rows.length?<Empty title="No entries yet" />:<div className="table-wrap"><table><thead><tr>{config.columns.map(col=><th key={col}>{labelOf(col)}</th>)}{showActions&&<th>Actions</th>}</tr></thead><tbody>
+    {q.data.rows.map(row => <tr key={String(row.id ?? row.email)}>
+      {config.columns.map(col => <td key={col}>{show(row[col], col)}</td>)}
+      {showActions && <td><div className="inline-fields">
+        {!config.readonly && <button type="button" className="button subtle" onClick={() => { save.reset(); setEditing(row) }}>{config.table === 'reviews' ? 'Moderate' : 'Edit'}</button>}
+        <button type="button" className="icon-button" aria-label="Delete entry" onClick={() => { remove.reset(); setDeleting(String(row.id ?? row.email)) }}><Trash2 size={16} /></button>
+      </div></td>}
+    </tr>)}
     </tbody></table></div>}<Pages page={page} count={q.data?.count??0} setPage={setPage} />
     {editing!==undefined&&<Dialog title={editing?'Edit entry':'Add entry'} close={()=>setEditing(undefined)} className="admin-dialog"><form className="stack" onSubmit={e=>{e.preventDefault();save.mutate(new FormData(e.currentTarget))}}>
       {config.table==='reviews'&&<p>{String(editing?.body??'')}</p>}<Fields fields={config.fields} row={editing??undefined} />

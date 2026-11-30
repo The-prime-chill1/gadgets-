@@ -1,5 +1,5 @@
 import { lazy,Suspense } from 'react'
-import { Link,Route,Routes } from 'react-router-dom'
+import { Link,Navigate,Route,Routes } from 'react-router-dom'
 import { Empty,ErrorBoundary,Spinner } from '@/components/common/Feedback'
 import StoreLayout from '@/layouts/StoreLayout'
 import Home from '@/pages/Home'
@@ -16,20 +16,16 @@ const About=lazy(()=>import('@/pages/Info').then(m=>({default:m.About})))
 const Contact=lazy(()=>import('@/pages/Info').then(m=>({default:m.Contact})))
 const Faq=lazy(()=>import('@/pages/Info').then(m=>({default:m.Faq})))
 const Policy=lazy(()=>import('@/pages/Info').then(m=>({default:m.Policy})))
-const AccountLayout=lazy(()=>import('@/account/Account').then(m=>({default:m.AccountLayout})))
-const AccountHome=lazy(()=>import('@/account/Account').then(m=>({default:m.AccountHome})))
-const AccountOrders=lazy(()=>import('@/account/Account').then(m=>({default:m.AccountOrders})))
-const AccountOrder=lazy(()=>import('@/account/Account').then(m=>({default:m.AccountOrder})))
-const AccountProfile=lazy(()=>import('@/account/Account').then(m=>({default:m.AccountProfile})))
-const AccountAddresses=lazy(()=>import('@/account/Account').then(m=>({default:m.AccountAddresses})))
-const AccountSecurity=lazy(()=>import('@/account/Account').then(m=>({default:m.AccountSecurity})))
-const Wishlist=lazy(()=>import('@/account/Account').then(m=>({default:m.Wishlist})))
+const Privacy=lazy(()=>import('@/pages/Privacy').then(m=>({default:m.Privacy})))
+const Policies=lazy(()=>import('@/pages/Privacy').then(m=>({default:m.Policies})))
+const Wishlist=lazy(()=>import('@/pages/Wishlist'))
 const AdminLayout=lazy(()=>import('@/admin/AdminLayout'))
 const AdminOverview=lazy(()=>import('@/admin/pages/AdminOverview'))
 const AdminProducts=lazy(()=>import('@/admin/pages/AdminProducts').then(m=>({default:m.AdminProducts})))
 const AdminProduct=lazy(()=>import('@/admin/pages/AdminProducts').then(m=>({default:m.AdminProduct})))
 const AdminOrders=lazy(()=>import('@/admin/pages/AdminOperations').then(m=>({default:m.AdminOrders})))
 const AdminOrder=lazy(()=>import('@/admin/pages/AdminOperations').then(m=>({default:m.AdminOrder})))
+const StaffOrder=lazy(()=>import('@/admin/pages/StaffOrder'))
 const AdminCustomers=lazy(()=>import('@/admin/pages/AdminOperations').then(m=>({default:m.AdminCustomers})))
 const AdminInventory=lazy(()=>import('@/admin/pages/AdminOperations').then(m=>({default:m.AdminInventory})))
 const AdminContent=lazy(()=>import('@/admin/pages/AdminContent').then(m=>({default:m.AdminContent})))
@@ -45,17 +41,20 @@ export default function App() {
       <Route path="product/:slug" element={<Product />} /><Route path="compare" element={<Compare />} />
       <Route path="cart" element={<Cart />} /><Route path="checkout" element={<Checkout />} /><Route path="order-success" element={<OrderSuccess />} /><Route path="track-order" element={<TrackOrder />} />
       <Route path="about" element={<About />} /><Route path="contact" element={<Contact />} /><Route path="faq" element={<Faq />} />
+      <Route path="privacy-policy" element={<Privacy />} /><Route path="privacy" element={<Navigate to="/privacy-policy" replace />} />
+      <Route path="policies" element={<Policies />} /><Route path="policy" element={<Navigate to="/policies" replace />} />
       {['delivery','returns','terms'].map(path=><Route key={path} path={path} element={<Policy />} />)}
-      {(['login','signup','forgot-password','reset-password'] as const).map(mode=><Route key={mode} path={mode} element={<AuthPage key={mode} mode={mode} />} />)}
-      <Route path="account/wishlist" element={<Wishlist standalone />} />
-      <Route path="account" element={<AccountLayout />}>
-        <Route index element={<AccountHome />} /><Route path="orders" element={<AccountOrders />} /><Route path="orders/:id" element={<AccountOrder />} /><Route path="profile" element={<AccountProfile />} /><Route path="addresses" element={<AccountAddresses />} /><Route path="security" element={<AccountSecurity />} />
-      </Route>
+      {(['login','forgot-password','reset-password'] as const).map(mode=><Route key={mode} path={mode} element={<AuthPage key={mode} mode={mode} />} />)}
+      <Route path="wishlist" element={<Wishlist />} />
+      <Route path="account/wishlist" element={<Navigate to="/wishlist" replace />} />
+      <Route path="account/orders/*" element={<Navigate to="/track-order" replace />} />
+      <Route path="account/*" element={<Navigate to="/" replace />} />
+      <Route path="signup" element={<Navigate to="/shop" replace />} />
       <Route path="*" element={<Missing />} />
     </Route>
     <Route path="admin" element={<AdminLayout />}>
       <Route index element={<AdminOverview />} /><Route path="products" element={<AdminProducts />} /><Route path="products/new" element={<AdminProduct key="new" />} /><Route path="products/:id" element={<AdminProduct />} />
-      <Route path="orders" element={<AdminOrders />} /><Route path="orders/:id" element={<AdminOrder />} /><Route path="customers" element={<AdminCustomers />} /><Route path="inventory" element={<AdminInventory />} />
+      <Route path="orders" element={<AdminOrders />} /><Route path="orders/new" element={<StaffOrder />} /><Route path="orders/:id" element={<AdminOrder />} /><Route path="customers" element={<AdminCustomers />} /><Route path="inventory" element={<AdminInventory />} />
       {['categories','brands','reviews','promotions','delivery','faqs','messages','subscribers'].map(section=><Route key={section} path={section} element={<AdminContent section={section} />} />)}
       <Route path="settings" element={<AdminSettings />} /><Route path="*" element={<Missing />} />
     </Route>

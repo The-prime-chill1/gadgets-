@@ -11,7 +11,7 @@ export default function Cart() {
   const bag=useBag()
   const currency=useSettings().data?.currency
   return <div className="shell page"><Seo title="Shopping bag" privatePage /><div className="page-intro"><h1>Your bag<span>.</span></h1><p>Review your items and selected configurations.</p></div>
-    {bag.busy || bag.cart.length>0 && bag.query.isPending ? <Spinner /> : bag.query.isError ? <ErrorMessage error={bag.query.error} retry={()=>void bag.query.refetch()} /> : !bag.items.length ? <Empty title="Your bag is empty"><Link className="button primary" to="/shop">EXPLORE THE STORE <ArrowRight size={16} /></Link></Empty> : <div className="order-grid">
+    {bag.cart.length>0 && bag.query.isPending ? <Spinner /> : bag.query.isError ? <ErrorMessage error={bag.query.error} retry={()=>void bag.query.refetch()} /> : !bag.items.length ? <Empty title="Your bag is empty"><Link className="button primary" to="/shop">EXPLORE THE STORE <ArrowRight size={16} /></Link></Empty> : <div className="order-grid">
     <div className="stack">{[false,true].map(saved => {
       const items=bag.items.filter(({line})=>line.saved===saved)
       return items.length ? <section className="panel" key={String(saved)}><h2>{saved?'Saved for later':'Shopping bag'}</h2>{items.map(({line,variant,product})=><div className="bag-line" key={line.variant_id}>

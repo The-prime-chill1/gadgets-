@@ -4,9 +4,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import { ErrorMessage } from '@/components/common/Feedback'
 import { Image } from '@/components/common/Image'
 import { uploadMedia,type MediaKind } from '@/services/media'
+import { StoreSetupError } from '@/services/store'
 
 export function AdminTitle({title,children}:{title:string;children?:ReactNode}) {
   return <div className="admin-title"><h1>{title}</h1>{children}</div>
+}
+export function AdminDataError({ error, retry, feature }: { error: Error; retry: () => void; feature: string }) {
+  if (!(error instanceof StoreSetupError)) return <ErrorMessage error={error} retry={retry} />
+  return <ErrorMessage error={new Error(`${feature} is unavailable. Run the dashboard repair in Supabase, then try again.`)} retry={retry} />
 }
 export function Pages({page,count,setPage}:{page:number;count:number;setPage:(number:number)=>void}) {
   if(!page&&count<=30) return null

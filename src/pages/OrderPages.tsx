@@ -8,6 +8,7 @@ import { Empty, ErrorMessage } from '@/components/common/Feedback'
 import Seo from '@/components/common/Seo'
 import { useSettings } from '@/hooks/useCatalogue'
 import { money, summary, whatsapp } from '@/lib/format'
+import { readCheckoutReceipt } from '@/lib/checkoutSession'
 import { trackOrder } from '@/services/store'
 import type { Order } from '@/types/store'
 
@@ -20,12 +21,12 @@ function message(order: Order) {
     'Please confirm my order and delivery details.'].join('\n\n')
 }
 export function OrderSuccess() {
-  const {state}=useLocation()
   const settings=useSettings().data
-  const order=(state?.order ?? JSON.parse(sessionStorage.getItem('cg-receipt')??'null')) as Order|null
+  const order=readCheckoutReceipt()
+  const firstName = order?.customer_name.trim().split(/\s+/)[0]
   return <div className="shell page"><Seo title="Order received" privatePage />
     {!order ? <Empty title="No recent order in this session"><Link className="button primary" to="/track-order">Track an order</Link></Empty> :
-    <div className="confirmation"><span className="success-mark"><Check size={26} /></span><h1>Order received.</h1><p>Save this reference to track your order.</p><strong className="order-reference">{order.reference}</strong>
+    <div className="confirmation"><span className="success-mark"><Check size={26} /></span><h1>{firstName ? `Thank you, ${firstName}!` : 'Thank you for your order!'}</h1><p>We’ve received your order. Keep this reference to track it.</p><strong className="order-reference">{order.reference}</strong>
       <div className="panel order-summary"><OrderLines order={order} /></div>
       {settings?.whatsapp ? <a className="button primary" href={whatsapp(settings.whatsapp,message(order))} target="_blank" rel="noreferrer"><MessageCircle size={18} /> CONTINUE ON WHATSAPP</a> : <Link className="button primary" to="/contact">Contact the store</Link>}
       <Link className="text-link" to={'/track-order?reference='+encodeURIComponent(order.reference)}>Track your order</Link>

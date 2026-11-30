@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { ArrowLeft, ArrowRight, ChevronDown, Search, SlidersHorizontal, X } from 'lucide-react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Dialog, Empty, ErrorMessage, Skeletons } from '@/components/common/Feedback'
 import Seo from '@/components/common/Seo'
 import ProductCard, { activeVariants } from '@/components/products/ProductCard'
@@ -13,9 +13,18 @@ const fields = ['brand','condition','min','max','storage','ram','colour','availa
 const conditions = [['new','Brand New'],['uk-used','UK Used'],['used','Used']]
 const sorts = [['featured','Featured'],['newest','Newest'],['price-asc','Price: Low to High'],['price-desc','Price: High to Low'],['bestsellers','Best Selling'],['popular','Popular']]
 const size = 12
+const defaultCategories = [
+  ['phones', 'Phones'], ['laptops', 'Laptops'], ['accessories', 'Accessories'],
+  ['tablets', 'Tablets'], ['wearables', 'Wearables'], ['gaming', 'Gaming'],
+]
 
 export default function Shop({ deals = false }: { deals?: boolean }) {
   const { category: path } = useParams()
+  const { hash } = useLocation()
+  const searchField = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (hash === '#catalogue-search') searchField.current?.focus({preventScroll:true})
+  }, [hash])
   const [params, setParams] = useSearchParams()
   const [drawer, setDrawer] = useState(false)
   const category = path ?? params.get('category') ?? ''
@@ -24,6 +33,7 @@ export default function Shop({ deals = false }: { deals?: boolean }) {
   const filters: Filters = { ...Object.fromEntries(fields.map(key=>[key,params.get(key) ?? ''])), category, q: params.get('q') ?? '', page, sort, section: deals ? 'deals' : '', limit:size }
   const query = useQuery({queryKey:['catalogue',filters], queryFn:()=>getCatalogue(filters), placeholderData:keepPreviousData})
   const categories = useQuery({queryKey:['categories'],queryFn:getCategories}).data ?? []
+  const departments = categories.length ? categories.map(item => [item.slug, item.name]) : defaultCategories
   const brands = useQuery({queryKey:['brands'],queryFn:getBrands}).data ?? []
   const promotions = useQuery({queryKey:['promotions'],queryFn:getPromotions,enabled:deals}).data ?? []
   const title = deals ? 'Deals' : category ? (categories.find(c=>c.slug===category)?.name ?? titleCase(category)) : 'Shop all gadgets'
@@ -39,7 +49,7 @@ export default function Shop({ deals = false }: { deals?: boolean }) {
   }
   const select = (label: string, key: string, options: string[][]) => <label>{label}<select aria-label={label} value={params.get(key) ?? ''} onChange={e=>update(key,e.target.value)}><option value="">All</option>{options.map(([val,txt])=><option key={val} value={val}>{txt}</option>)}</select></label>
   const filtersForm = <div className="filter-fields">
-    {!path && !deals && select('Category','category',categories.map(c=>[c.slug,c.name]))}
+    {!path && !deals && select('Category','category',departments)}
     {select('Brand','brand',brands.map(b=>[b.slug,b.name]))}
     {select('Condition','condition',conditions)}{select('Availability','availability',[['in','In stock'],['out','Out of stock']])}
     {(['storage','ram','colour','min','max'] as const).map(key => <form key={key + ':' + (params.get(key) ?? '')} onSubmit={event=>{event.preventDefault();update(key,String(new FormData(event.currentTarget).get('value')).trim())}}><label>{({min:'Minimum price',max:'Maximum price',ram:'RAM',storage:'Storage',colour:'Colour'})[key]}<span className="input-with-button"><input name="value" type={key==='min'||key==='max'?'number':'text'} min={0} defaultValue={params.get(key) ?? ''} placeholder={key==='storage'?'e.g. 256GB':key==='ram'?'e.g. 16GB':key==='colour'?'e.g. Blue':'Any price'} /><button aria-label={`Apply ${key} filter`}><ArrowRight size={15} /></button></span></label></form>)}
@@ -54,9 +64,18 @@ export default function Shop({ deals = false }: { deals?: boolean }) {
   return <div className="shell page shop-page">
     <Seo title={title} /><div className="breadcrumb"><Link to="/">Home</Link><span>/</span>{path && <><Link to="/shop">Shop</Link><span>/</span></>}{title}</div>
     <div className="page-intro"><div className="eyebrow section-eyebrow">THE CHILL GADGETS STORE</div><h1>{title}<span>.</span></h1><p>Find your next upgrade across new, used and UK-used devices.</p></div>
+    {!deals && <nav aria-label="Shop categories" className="shop-departments">
+      {[['', 'All gadgets'], ...departments].map(([slug, name]) => {
+        const next = new URLSearchParams(params)
+        next.delete('category')
+        next.delete('page')
+        return <Link key={slug} to={{ pathname: slug ? '/shop/' + slug : '/shop', search: next.toString() }}
+          aria-current={category === slug ? 'page' : undefined}>{name}</Link>
+      })}
+    </nav>}
     {promotions.length > 0 && <div className="promo-grid">{promotions.map(p=><article key={p.id} className="promo">{p.image_url && <img src={p.image_url} alt="" />}<h3>{p.title}</h3><p>{p.description}</p>{p.link.startsWith('/') && !p.link.startsWith('//') && p.link!=='/deals' && <Link className="text-link" to={p.link}>Explore offer <ArrowRight size={15} /></Link>}</article>)}</div>}
     <div className="shop-toolbar">
-      <form className="search-form" onSubmit={formSearch} key={filters.q}><input defaultValue={filters.q} name="search" placeholder="Search products" aria-label="Search catalogue" maxLength={120} /><button className="icon-button" aria-label="Search catalogue"><Search size={19} /></button></form>
+      <form className="search-form" onSubmit={formSearch} key={filters.q}><input ref={searchField} id="catalogue-search" defaultValue={filters.q} name="search" placeholder="Search products" aria-label="Search catalogue" maxLength={120} /><button className="icon-button" aria-label="Search catalogue"><Search size={19} /></button></form>
       <button type="button" className="button subtle mobile-filter" onClick={()=>setDrawer(true)}><SlidersHorizontal size={16} /> Filters</button>
       <label className="sort-field"><span>Sort</span><select aria-label="Sort products" value={sort} onChange={e=>update('sort',e.target.value)}>{sorts.map(([id,label])=><option value={id} key={id}>{label}</option>)}</select><ChevronDown size={14} /></label>
     </div>

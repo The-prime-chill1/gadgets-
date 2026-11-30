@@ -7,35 +7,37 @@ function box(w: number, h: number, d: number, r: number, material: THREE.Materia
   return mesh
 }
 
-function screenTexture() {
+function screenTexture(showcase = false) {
   const canvas = document.createElement('canvas')
   canvas.width = 640
   canvas.height = 1280
   const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = '#061124'
+  ctx.fillStyle = showcase ? '#1b0f16' : '#061124'
   ctx.fillRect(0, 0, 640, 1280)
   const glow = ctx.createRadialGradient(392, 445, 20, 392, 445, 755)
-  glow.addColorStop(0, '#263c94')
-  glow.addColorStop(.48, '#101d47')
-  glow.addColorStop(1, '#050913')
+  glow.addColorStop(0, showcase ? '#6e3548' : '#263c94')
+  glow.addColorStop(.48, showcase ? '#321f25' : '#101d47')
+  glow.addColorStop(1, showcase ? '#130d13' : '#050913')
   ctx.fillStyle = glow
   ctx.fillRect(0, 0, 640, 1280)
   for (let index = 0; index < 6; index++) {
     const shift = index * 101
     ctx.save()
-    ctx.translate(350, 700 + shift)
-    ctx.rotate(-.56)
+    ctx.translate(350, (showcase ? 490 : 700) + shift)
+    ctx.rotate(showcase ? -.35 : -.56)
     const ribbon = ctx.createLinearGradient(-710, -150, 600, 70)
-    ribbon.addColorStop(0, '#101843')
-    ribbon.addColorStop(.37, '#253e9c')
-    ribbon.addColorStop(.61, ['#7d9aff', '#516dff', '#9fb1ff', '#4ea6ef', '#6c84e9', '#2f478e'][index])
-    ribbon.addColorStop(.73, '#233572')
-    ribbon.addColorStop(1, '#080d27')
+    ribbon.addColorStop(0, showcase ? '#2a1420' : '#101843')
+    ribbon.addColorStop(.37, showcase ? '#814758' : '#253e9c')
+    ribbon.addColorStop(.61, (showcase
+      ? ['#dba1ad', '#ab687d', '#e5b0b6', '#6e3b50', '#ce879b', '#582839']
+      : ['#7d9aff', '#516dff', '#9fb1ff', '#4ea6ef', '#6c84e9', '#2f478e'])[index])
+    ribbon.addColorStop(.73, showcase ? '#462831' : '#233572')
+    ribbon.addColorStop(1, showcase ? '#21111b' : '#080d27')
     ctx.fillStyle = ribbon
     ctx.beginPath()
     ctx.ellipse(25, 14, 615 - index * 30, 187 - index * 14, 0, 0, Math.PI * 2)
     ctx.fill()
-    ctx.strokeStyle = '#849df566'
+    ctx.strokeStyle = showcase ? '#da9fac66' : '#849df566'
     ctx.lineWidth = 2
     ctx.stroke()
     const sheen = ctx.createLinearGradient(0, -168, 0, 162)
@@ -75,7 +77,7 @@ function cylinder(radius: number, depth: number, material: THREE.Material, x: nu
   return mesh
 }
 
-export function createConcept(finish: string, screen = true) {
+export function createConcept(finish: string, screen = true, showcase = false) {
   const group = new THREE.Group()
   const frame = new THREE.MeshStandardMaterial({ color: finish, metalness: .78, roughness: .26 })
   const back = new THREE.MeshPhysicalMaterial({ color: finish, metalness: .37, roughness: .38, clearcoat: .30 })
@@ -87,7 +89,7 @@ export function createConcept(finish: string, screen = true) {
   group.add(box(1.62,3.22,.21,.14,frame), box(1.55,3.15,.045,.14,back,0,0,-.104),
     box(1.57,3.17,.038,.14,black,0,0,.108))
   if (screen) {
-    group.add(panel(1.477,3.07,.126,.131,new THREE.MeshBasicMaterial({ map: screenTexture(), toneMapped: false })))
+    group.add(panel(1.477,3.07,.126,.131,new THREE.MeshBasicMaterial({ map: screenTexture(showcase), toneMapped: false })))
     group.add(box(.37,.112,.015,.053,black,0,1.399,.135), cylinder(.022,.007,lens,.110,1.399,.146))
   }
   group.add(box(.043,.51,.077,.020,frame,.813,.58,0),box(.04,.31,.07,.018,trim,-.814,.55,0),box(.04,.30,.07,.018,trim,-.814,.15,0))
@@ -116,7 +118,7 @@ export function studioEnvironment(renderer: THREE.WebGLRenderer) {
   softbox(5,3,'#ffffff',2.8,[1,6,1])
   softbox(2,7,'#c4d6ff',2,[1,1,-5])
   const generator = new THREE.PMREMGenerator(renderer)
-  const texture = generator.fromScene(studio,.05)
+  const texture = generator.fromScene(studio, .032)
   generator.dispose()
   studio.traverse(o => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose() } })
   return texture

@@ -5,10 +5,11 @@ import { Link } from 'react-router-dom'
 import { motion, useReducedMotion } from 'framer-motion'
 import Hero from '@/components/three/Hero'
 import { useCatalogue, useSettings } from '@/hooks/useCatalogue'
-import { getCategories, getPromotions, getReviews, subscribe, type Filters } from '@/services/store'
+import { getCategories, getPromotions, getReviews, StoreSetupError, subscribe, type Filters } from '@/services/store'
 import { ErrorMessage, Skeletons } from '@/components/common/Feedback'
 import Seo from '@/components/common/Seo'
 import ProductCard from '@/components/products/ProductCard'
+import { conceptImage, iphoneFinishes } from '@/components/three/showcaseFinishes'
 
 const categories = [
   { slug: 'phones', name:'Phones', copy:'Premium smartphones for every need.', href:'/shop/phones' },
@@ -35,7 +36,7 @@ function Collection({ title, kicker, url, filters, showEmpty }: typeof collectio
   if (!showEmpty && !query.data?.items.length) return null
   return <section className="home-section shell">
     <div className="section-heading"><div><div className="eyebrow section-eyebrow">{kicker}</div><h2>{title}</h2></div><Link className="text-link" to={url}>View collection <ArrowUpRight size={17} /></Link></div>
-    {query.isPending ? <Skeletons /> : query.isError ? <div className="inline-empty"><p>The catalogue is currently unavailable.</p><button className="button subtle" type="button" onClick={() => void query.refetch()}>Try again <ArrowRight size={15} /></button></div> : query.data.items.length ? <div className="product-grid">{query.data.items.map(product => <ProductCard key={product.id} product={product} />)}</div> : <div className="inline-empty"><p>New products will appear here as they arrive.</p><Link className="button subtle" to={url}>Browse the store <ArrowRight size={15} /></Link></div>}
+    {query.isPending ? <Skeletons /> : query.isError ? <div className="inline-empty"><p>{query.error instanceof StoreSetupError ? query.error.message : 'The catalogue is currently unavailable.'}</p><button className="button subtle" type="button" onClick={() => void query.refetch()}>Try again <ArrowRight size={15} /></button></div> : query.data.items.length ? <div className="product-grid">{query.data.items.map(product => <ProductCard key={product.id} product={product} />)}</div> : <div className="inline-empty"><p>New products will appear here as they arrive.</p><Link className="button subtle" to={url}>Browse the store <ArrowRight size={15} /></Link></div>}
   </section>
 }
 
@@ -56,6 +57,24 @@ function Newsletter() {
   </div></section>
 }
 
+function IPhoneFinishes() {
+  return <section className="phone-finishes">
+    <div className="shell phone-finishes-layout">
+      <div className="phone-finishes-art">
+        <img src="/images/iphone-finish-lineup.webp" width={552} height={608} alt="Reference artwork showing four iPhone concept finishes" loading="lazy" decoding="async" />
+        <img src="/images/iphone-air-reference.webp" width={454} height={506} alt="iPhone Air in Sky Blue, shown from the front, back and side" loading="lazy" decoding="async" />
+      </div>
+      <div>
+        <div className="section-heading"><h2>iPhone finishes<span>.</span></h2></div>
+        <dl className="iphone-finish-rows">{iphoneFinishes.map(({ model, finishes, to }) => <div key={model}>
+          <dt><Link to={to}>{model}<ArrowUpRight size={14} /></Link></dt>
+          <dd>{finishes.map(({ name, swatch }) => <span key={name}><i aria-hidden="true" style={{ background: swatch }} />{name}</span>)}</dd>
+        </div>)}</dl>
+      </div>
+    </div>
+  </section>
+}
+
 export default function Home() {
   const settings = useSettings().data
   const dbCategories = useQuery({queryKey:['categories'],queryFn:getCategories}).data ?? []
@@ -63,7 +82,7 @@ export default function Home() {
   const reviews = useQuery({queryKey:['reviews'],queryFn:()=>getReviews()}).data ?? []
   const reduced = useReducedMotion()
   return <>
-    <Seo title="" image="/images/hero.webp" /><Hero settings={settings} />
+    <Seo title="" image={conceptImage()} /><Hero settings={settings} />
     <section className="trust-strip" aria-label="Shopping benefits"><div className="shell trust-grid">{benefits.map(({Icon,title,copy}) => <div key={title}><span className="trust-icon"><Icon size={22} strokeWidth={1.65} /></span><span><strong>{title}</strong><small>{copy}</small></span></div>)}</div></section>
     <section id="categories" className="category-section"><div className="shell">
       <div className="section-heading"><div><div className="eyebrow section-eyebrow"><Zap size={13} fill="currentColor" /> FIND YOUR NEXT UPGRADE</div><h2>Shop by category<span>.</span></h2></div><Link className="text-link" to="/shop">Explore all products <ArrowUpRight size={17} /></Link></div>
@@ -74,6 +93,7 @@ export default function Home() {
         </motion.div>
       })}</div>
     </div></section>
+    <IPhoneFinishes />
     {collections.map((collection,i) => <Collection key={collection.title} {...collection} showEmpty={i===0} />)}
     {promotions.length > 0 && <section className="shell home-section"><div className="section-heading"><div><div className="eyebrow section-eyebrow">OFFERS</div><h2>Promotions</h2></div></div><div className="promo-grid">{promotions.map(p => <article className="promo" key={p.id}>{p.image_url && <img src={p.image_url} alt="" loading="lazy" />}<h3>{p.title}</h3><p>{p.description}</p>{p.link.startsWith('/') && !p.link.startsWith('//') && <Link to={p.link} className="text-link">Explore offer <ArrowUpRight size={16} /></Link>}</article>)}</div></section>}
     <section className="why-section"><div className="shell why-layout"><div><div className="eyebrow">THE CHILL GADGETS EXPERIENCE</div><h2>Why choose<br />CHILL GADGETS?</h2><Link className="text-link" to="/about">Get to know us <ArrowUpRight size={16} /></Link></div>

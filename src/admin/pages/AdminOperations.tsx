@@ -1,15 +1,16 @@
 import { useState,type FormEvent } from 'react'
 import { useMutation,useQuery } from '@tanstack/react-query'
 import { Link,useParams,useSearchParams } from 'react-router-dom'
-import { Mail,MessageCircle,Phone } from 'lucide-react'
-import { AdminTitle,Pages,useAdminRefresh,formText } from '../components/AdminUI'
+import { Mail,MessageCircle,Phone,Plus } from 'lucide-react'
+import { AdminDataError,AdminTitle,Pages,useAdminRefresh,formText } from '../components/AdminUI'
 import { Dialog,Empty,ErrorMessage,Spinner } from '@/components/common/Feedback'
-import { getAdminOrders,getCustomers,getInventory,getStockHistory,adjustStock,updateStatus } from '@/services/admin'
+import { getAdminOrders,getCustomers,getInventory,getStockHistory,adjustStock,updateStatus,type AdminCustomer } from '@/services/admin'
 import { getOrder } from '@/services/customer'
 import { money,titleCase,whatsapp } from '@/lib/format'
 import { statuses,type Order,type Status } from '@/types/store'
 import Timeline from '@/components/checkout/Timeline'
 import { OrderLines } from '@/components/checkout/OrderSummary'
+import { OrderPhotos } from './StaffOrder'
 
 function OrderTable({rows}:{rows:Order[]}) {
   return rows.length?<div className="table-wrap"><table><thead><tr><th>Reference</th><th>Customer</th><th>Status</th><th>Total</th><th>Date</th></tr></thead><tbody>{rows.map(o=><tr key={o.id}><td><Link to={'/admin/orders/'+o.id}>{o.reference}</Link></td><td>{o.customer_name}</td><td><span className="badge">{titleCase(o.status)}</span></td><td>{money(o.total,o.currency)}</td><td>{new Date(o.created_at).toLocaleDateString('en-NG')}</td></tr>)}</tbody></table></div>:<Empty title="No matching orders" />
@@ -21,7 +22,7 @@ export function AdminOrders() {
   const [page,setPage]=useState(0)
   const filters={search,status,date,page}
   const q=useQuery({queryKey:['admin-orders',filters],queryFn:()=>getAdminOrders(filters)})
-  return <><AdminTitle title="Orders" /><section className="panel stack"><div className="form-grid">
+  return <><AdminTitle title="Orders"><Link className="button primary" to="/admin/orders/new"><Plus size={16} /> New order</Link></AdminTitle><section className="panel stack"><div className="form-grid">
     <label>Search<input type="search" value={search} onChange={e=>{setSearch(e.target.value);setPage(0)}} placeholder="Reference, customer, email or phone" /></label>
     <label>Status<select value={status} onChange={e=>{setStatus(e.target.value);setPage(0)}}><option value="">All statuses</option>{statuses.map(s=><option key={s} value={s}>{titleCase(s)}</option>)}</select></label>
     <label>Order date<input type="date" value={date} onChange={e=>{setDate(e.target.value);setPage(0)}} /></label></div>
@@ -45,19 +46,35 @@ export function AdminOrder() {
       {o.status!=='delivered'&&o.status!=='cancelled'&&<div className="inline-fields"><button className="button primary" onClick={()=>update.mutate(next)} disabled={update.isPending}>Mark {titleCase(next)}</button><button className="button danger" onClick={()=>setCancel(true)} disabled={update.isPending}>Cancel order</button></div>}
       {update.isError&&<ErrorMessage error={update.error} />}
     </section>
+    <OrderPhotos id={id} />
     {cancel&&<Dialog title="Cancel order?" close={()=>setCancel(false)}><div className="stack"><p>Reserved items will return to stock.</p><button className="button danger" disabled={update.isPending} onClick={()=>update.mutate('cancelled',{onSuccess:()=>setCancel(false)})}>Confirm cancellation</button>{update.isError&&<ErrorMessage error={update.error} />}</div></Dialog>}
   </div></>
 }
-function CustomerOrders({id}:{id:string}) {
+function CustomerOrders({customer}:{customer:AdminCustomer}) {
   const [page,setPage]=useState(0)
-  const q=useQuery({queryKey:['admin-orders','customer',id,page],queryFn:()=>getAdminOrders({user:id,page})})
+  const identity = customer.order_email ? { email: customer.order_email } : { user: customer.id }
+  const q=useQuery({queryKey:['admin-orders','customer',identity,page],queryFn:()=>getAdminOrders({...identity,page})})
   return <>{q.isPending?<Spinner />:q.isError?<ErrorMessage error={q.error} />:<OrderTable rows={q.data.rows} />}<Pages page={page} count={q.data?.count??0} setPage={setPage} /></>
 }
 export function AdminCustomers() {
   const [page,setPage]=useState(0)
-  const [selected,setSelected]=useState<{id:string;name:string}>()
+  const [selected,setSelected]=useState<AdminCustomer>()
   const q=useQuery({queryKey:['admin-customers',page],queryFn:()=>getCustomers(page)})
-  return <><AdminTitle title="Customers" /><section className="panel">{q.isPending?<Spinner />:q.isError?<ErrorMessage error={q.error} />:!q.data.rows.length?<Empty title="No customer accounts" />:<div className="table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Registered</th><th>Orders</th></tr></thead><tbody>{q.data.rows.map(customer=><tr key={customer.id}><td>{customer.full_name||'—'}</td><td>{customer.email}</td><td>{customer.phone||'—'}</td><td>{new Date(customer.created_at).toLocaleDateString('en-NG')}</td><td><button className="link-button" onClick={()=>setSelected({id:customer.id,name:customer.full_name||customer.email})}>{customer.order_count} · View history</button></td></tr>)}</tbody></table></div>}<Pages page={page} count={q.data?.count??0} setPage={setPage} /></section>{selected&&<Dialog title={'Orders for '+selected.name} close={()=>setSelected(undefined)} className="admin-dialog"><CustomerOrders key={selected.id} id={selected.id} /></Dialog>}</>
+  return <><AdminTitle title="Customers" /><section className="panel">
+    {q.isPending ? <Spinner /> : q.isError ? <AdminDataError error={q.error} retry={() => void q.refetch()} feature="Customer history" />
+      : !q.data.rows.length ? <Empty title="No customers yet" text="Customers appear here after placing an order." />
+      : <div className="table-wrap"><table>
+        <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>{q.data.rows[0].order_email ? 'Last order' : 'Registered'}</th><th>Orders</th></tr></thead>
+        <tbody>{q.data.rows.map(customer => <tr key={customer.id}>
+          <td>{customer.full_name || '—'}</td><td>{customer.email}</td><td>{customer.phone || '—'}</td>
+          <td>{new Date(customer.created_at).toLocaleDateString('en-NG')}</td>
+          <td><button type="button" className="link-button" onClick={() => setSelected(customer)}>{customer.order_count} · View history</button></td>
+        </tr>)}</tbody>
+      </table></div>}
+    <Pages page={page} count={q.data?.count ?? 0} setPage={setPage} />
+  </section>{selected && <Dialog title={'Orders for ' + (selected.full_name || selected.email)} close={() => setSelected(undefined)} className="admin-dialog">
+    <CustomerOrders key={selected.id} customer={selected} />
+  </Dialog>}</>
 }
 function StockDialog({id,sku,close}:{id:string;sku:string;close:()=>void}) {
   const refresh=useAdminRefresh()

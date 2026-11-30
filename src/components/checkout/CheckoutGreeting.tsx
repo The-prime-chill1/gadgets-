@@ -5,7 +5,7 @@ import { ErrorBoundary } from '@/components/common/Feedback'
 
 const Scene = lazy(() => import('@/components/three/ConceptScene'))
 
-export default function CheckoutGreeting({ name }: { name?: string }) {
+export default function CheckoutGreeting() {
   const [show3D, setShow3D] = useState(false)
   const [ready, setReady] = useState(false)
   const reduced = useReducedMotion()
@@ -31,7 +31,7 @@ export default function CheckoutGreeting({ name }: { name?: string }) {
 
   const artwork = <img src="/images/checkout.webp" alt="" width="460" height="300" />
   return <div className="checkout-greeting">
-    <div><div className="eyebrow"><ShoppingBag size={16} /> CHILL GADGETS CHECKOUT</div><h1>{name ? `Welcome, ${name}.` : 'Welcome to checkout.'}</h1><p>Enter your delivery details and review your order.</p></div>
+    <div><div className="eyebrow"><ShoppingBag size={16} /> CHILL GADGETS CHECKOUT</div><h1>Welcome to checkout.</h1><p>Enter your delivery details and review your order.</p></div>
     <div aria-hidden="true" className="checkout-ornament">
       {artwork}
       {show3D && !reduced && <div className={`hero-canvas ${ready ? 'is-ready' : ''}`}>

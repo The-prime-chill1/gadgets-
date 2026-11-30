@@ -2,10 +2,12 @@ node_modules/
 dist/
 .env
 .env.*
-!.env.example
-supabase/.temp/
-supabase/.branches/
+/supabase/
+*.sql
+/.verify-*.mjs
 playwright-report/
 test-results/
 *.tsbuildinfo
 .agents/skills/
+api/
+api.*
