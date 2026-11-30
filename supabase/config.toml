@@ -1,0 +1,16 @@
+project_id = "chill-gadgets"
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+[db]
+major_version = 17
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/login", "http://localhost:5173/reset-password"]
+[auth.email]
+enable_signup = true
+enable_confirmations = true

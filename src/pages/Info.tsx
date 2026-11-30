@@ -1,0 +1,42 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useLocation } from 'react-router-dom'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { useSettings } from '@/hooks/useCatalogue'
+import { getFAQs, sendContact } from '@/services/store'
+import { whatsapp } from '@/lib/format'
+import { ErrorMessage, Spinner } from '@/components/common/Feedback'
+import Seo from '@/components/common/Seo'
+
+export function About() {
+  return <div className="shell page"><Seo title="About" /><div className="about-layout"><div className="page-intro"><div className="eyebrow section-eyebrow">ABOUT CHILL GADGETS</div><h1>Premium gadgets.<br />Trusted deals<span>.</span></h1><p>CHILL GADGETS is a Nigerian electronics retailer for smartphones, laptops, tablets, wearables and everyday accessories.</p><Link className="button primary" to="/shop">EXPLORE THE STORE <ArrowUpRight size={17} /></Link></div><div className="about-media"><img src="/images/hero.webp" alt="Chill Gadgets smartphone design study" /></div></div>
+    <div className="promo-grid info-points"><article className="panel"><h2>Your next upgrade</h2><p>Shop brand-new, used and UK-used devices. Compare listed specifications to find the fit for your work, school or everyday use.</p></article><article className="panel"><h2>Condition details</h2><p>Product pages show the selected condition and relevant details such as battery health, included accessories and cosmetic wear when recorded.</p></article><article className="panel"><h2>Help with your order</h2><p>Get a reference when you place an order. Use it to track progress or contact the store about payment and delivery.</p><Link className="text-link" to="/contact">Contact the store <ArrowUpRight size={15} /></Link></article></div>
+  </div>
+}
+export function Contact() {
+  const s=useSettings().data
+  const [sent,setSent]=useState(false)
+  const mutation=useMutation({mutationFn:({name,email,message}:{name:string;email:string;message:string})=>sendContact(name,email,message)})
+  const submit=(e:FormEvent<HTMLFormElement>)=>{
+    e.preventDefault();setSent(false)
+    const form=e.currentTarget, fields=new FormData(form)
+    mutation.mutate({name:String(fields.get('name')),email:String(fields.get('email')),message:String(fields.get('message'))},{onSuccess:()=>{form.reset();setSent(true)}})
+  }
+  return <div className="shell page"><Seo title="Contact" /><div className="page-intro"><h1>Let’s talk tech<span>.</span></h1><p>Ask about a product, delivery or an order.</p></div><div className="order-grid">
+    <form className="panel stack" onSubmit={submit}><h2>Send a message</h2><label>Full name<input name="name" autoComplete="name" required minLength={2} maxLength={120} /></label><label>Email<input name="email" type="email" autoComplete="email" required maxLength={254} /></label><label>Message<textarea name="message" required rows={5} minLength={10} maxLength={3000} /></label><button className="button primary" disabled={mutation.isPending}>SEND MESSAGE <ArrowUpRight size={16} /></button>{sent&&<p role="status">Your message has been sent.</p>}{mutation.isError&&<ErrorMessage error={mutation.error} />}</form>
+    <aside className="panel stack contact-details"><h2>Store information</h2>{s?.phone&&<a href={'tel:'+s.phone}><Phone size={17} />{s.phone}</a>}{s?.whatsapp&&<a href={whatsapp(s.whatsapp)}><MessageCircle size={17} />WhatsApp</a>}{s?.email&&<a href={'mailto:'+s.email}><Mail size={17} />{s.email}</a>}{s?.address&&<p><MapPin size={17} />{s.address}</p>}{s?.hours&&<p><Clock size={17} />{s.hours}</p>}{s?.map_url&&<a href={s.map_url} target="_blank" rel="noreferrer">View location <ArrowUpRight size={15} /></a>}
+      {([['Instagram',s?.instagram],['Facebook',s?.facebook],['TikTok',s?.tiktok]] as const).filter(([,url])=>url).map(([label,url])=><a key={label} href={url} target="_blank" rel="noreferrer">{label}<ArrowUpRight size={15} /></a>)}
+      {!s?.phone&&!s?.whatsapp&&!s?.email&&!s?.address&&!s?.hours&&<p>Use the contact form to reach the store.</p>}<Link className="text-link" to="/track-order">Track an order <ArrowUpRight size={15} /></Link></aside>
+  </div></div>
+}
+export function Faq() {
+  const q=useQuery({queryKey:['faqs'],queryFn:getFAQs})
+  return <div className="shell page"><Seo title="Frequently asked questions" /><div className="page-intro"><h1>FAQs<span>.</span></h1><p>Answers to common shopping and order questions.</p></div><div className="accordion">{q.isPending?<Spinner />:q.isError?<ErrorMessage error={q.error} />:q.data.length?q.data.map(item=><details key={item.id}><summary>{item.question}</summary><p>{item.answer}</p></details>):<p>Contact the store for questions about products and ordering.</p>}<Link className="text-link" to="/contact">Contact the store <ArrowUpRight size={16} /></Link></div></div>
+}
+export function Policy() {
+  const {pathname}=useLocation()
+  const settings=useSettings().data
+  const label=pathname==='/delivery'?'Delivery':pathname==='/returns'?'Returns':'Terms of use'
+  const detail=pathname==='/delivery'?settings?.delivery_text:pathname==='/returns'?settings?.returns_text:settings?.terms_text
+  return <div className="shell page"><Seo title={label} /><div className="page-intro"><h1>{label}<span>.</span></h1><p className="preserve-lines">{detail||'Contact the store for the current details.'}</p><Link className="text-link" to="/contact">Contact the store <ArrowUpRight size={16} /></Link></div></div>
+}
