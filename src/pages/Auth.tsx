@@ -53,11 +53,12 @@ export default function AuthPage({ mode }: { mode: Mode }) {
   const [leaving, setLeaving] = useState(false)
   const { user, loading, recovery, startRecovery, finishRecovery } = useAuth()
   const navigate = useNavigate()
-  const { state, search, hash, key } = useLocation()
+  const { state, search, hash } = useLocation()
   const fragment = new URLSearchParams(hash.slice(1))
   const query = new URLSearchParams(search)
   const passwordLink = mode === 'reset-password' ? readPasswordLink(fragment) ?? readPasswordLink(query) : null
-  const resetError = invalidLink === key || [query, fragment].some(params => params.has('error') || params.has('error_code'))
+  const linkLocation = search + hash
+  const resetError = invalidLink === linkLocation || [query, fragment].some(params => params.has('error') || params.has('error_code'))
   const canSetPassword = !resetError && (passwordLink || (user && recovery))
   const onRecoveryOrigin = window.location.origin === new URL(recoveryUrl).origin
   const from = typeof state?.from === 'string' && /^\/admin(?:\/|$)/.test(state.from) && !state.from.includes('\\')
@@ -85,7 +86,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
           try {
             await verifyPasswordLink(passwordLink.token, passwordLink.type)
           } catch {
-            setInvalidLink(key)
+            setInvalidLink(linkLocation)
             return
           }
           startRecovery()
