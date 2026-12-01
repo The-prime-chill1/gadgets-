@@ -7,16 +7,13 @@ import Seo from '@/components/common/Seo'
 import ProductCard, { activeVariants } from '@/components/products/ProductCard'
 import { getBrands, getCatalogue, getCategories, getPromotions, type Filters } from '@/services/store'
 import { titleCase } from '@/lib/format'
+import { storeDepartments } from '@/lib/site'
 import type { Variant } from '@/types/store'
 
 const fields = ['brand','condition','min','max','storage','ram','colour','availability'] as const
 const conditions = [['new','Brand New'],['uk-used','UK Used'],['used','Used']]
 const sorts = [['featured','Featured'],['newest','Newest'],['price-asc','Price: Low to High'],['price-desc','Price: High to Low'],['bestsellers','Best Selling'],['popular','Popular']]
 const size = 12
-const defaultCategories = [
-  ['phones', 'Phones'], ['laptops', 'Laptops'], ['accessories', 'Accessories'],
-  ['tablets', 'Tablets'], ['wearables', 'Wearables'], ['gaming', 'Gaming'],
-]
 
 export default function Shop({ deals = false }: { deals?: boolean }) {
   const { category: path } = useParams()
@@ -33,10 +30,11 @@ export default function Shop({ deals = false }: { deals?: boolean }) {
   const filters: Filters = { ...Object.fromEntries(fields.map(key=>[key,params.get(key) ?? ''])), category, q: params.get('q') ?? '', page, sort, section: deals ? 'deals' : '', limit:size }
   const query = useQuery({queryKey:['catalogue',filters], queryFn:()=>getCatalogue(filters), placeholderData:keepPreviousData})
   const categories = useQuery({queryKey:['categories'],queryFn:getCategories}).data ?? []
-  const departments = categories.length ? categories.map(item => [item.slug, item.name]) : defaultCategories
+  const departments = categories.length ? categories.map(item => [item.slug, item.name]) : storeDepartments
   const brands = useQuery({queryKey:['brands'],queryFn:getBrands}).data ?? []
   const promotions = useQuery({queryKey:['promotions'],queryFn:getPromotions,enabled:deals}).data ?? []
   const title = deals ? 'Deals' : category ? (categories.find(c=>c.slug===category)?.name ?? titleCase(category)) : 'Shop all gadgets'
+  const hasFilters = Boolean(filters.q || fields.some(key => filters[key]) || (!path && category))
   const update = (key: string, val: string) => {
     const next = new URLSearchParams(params)
     if (key !== 'page') next.delete('page')
@@ -81,8 +79,11 @@ export default function Shop({ deals = false }: { deals?: boolean }) {
     </div>
     <div className="shop-layout"><aside className="shop-filters"><h2><SlidersHorizontal size={18} /> Filters</h2>{filtersForm}</aside>
       <div>{query.isPending ? <Skeletons count={6} /> : query.isError ? <ErrorMessage error={query.error} retry={()=>void query.refetch()} /> : <>
-        <p className="result-count" aria-live="polite">{query.data.total} {query.data.total === 1 ? 'product' : 'products'}</p>
-        {!query.data.items.length ? <Empty title="No products found" text="Try a different category or clear your filters."><button className="button subtle" onClick={()=>setParams({})}>Clear filters</button></Empty> : <div className="product-grid shop-grid">{query.data.items.map(p=><ProductCard product={p} key={p.id} variants={activeVariants(p).filter(matchVariants)} />)}</div>}
+        {query.data.total > 0 && <p className="result-count" aria-live="polite">{query.data.total} {query.data.total === 1 ? 'product' : 'products'}</p>}
+        {query.data.items.length > 0 ? <div className="product-grid shop-grid">{query.data.items.map(p=><ProductCard product={p} key={p.id} variants={activeVariants(p).filter(matchVariants)} />)}</div>
+          : hasFilters ? <Empty title="No products match your filters"><button className="button subtle" onClick={()=>setParams({})}>Clear filters</button></Empty>
+          : path || deals ? <Empty title={deals ? 'No active deals' : 'No products in this category'}><Link className="button subtle" to="/shop">Browse all gadgets</Link></Empty>
+          : <Empty title="No products listed yet" text="Contact the store to ask about availability."><Link className="button subtle" to="/contact">Contact the store</Link></Empty>}
         {(page > 0 || query.data.total > size) && <div className="pagination"><button className="button subtle" disabled={!page || query.isFetching} onClick={()=>update('page',String(page-1))}><ArrowLeft size={16} /> Previous</button><span>Page {page+1}</span><button className="button subtle" disabled={(page+1)*size>=query.data.total || query.isFetching} onClick={()=>update('page',String(page+1))}>Next <ArrowRight size={16} /></button></div>}
       </>}</div>
     </div>

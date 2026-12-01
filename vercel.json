@@ -21,7 +21,17 @@
       "headers": { "Content-Type": "application/manifest+json; charset=utf-8" },
       "continue": true
     },
+    {
+      "src": "/(?:admin|account|cart|checkout|order-success|wishlist|login|signup|forgot-password|reset-password)(?:/.*)?$",
+      "headers": {
+        "X-Robots-Tag": "noindex, nofollow",
+        "Referrer-Policy": "no-referrer"
+      },
+      "continue": true
+    },
     {"handle": "filesystem"},
-    {"src": "/.*", "dest": "/index.html"}
+    {"src": "/(?:shop|product|admin|account)(?:/.*)?$", "dest": "/index.html"},
+    {"src": "/(?:deals|compare|cart|checkout|order-success|track-order|about|contact|faq|privacy-policy|privacy|policies|policy|delivery|returns|terms|login|signup|forgot-password|reset-password|wishlist)/?$", "dest": "/index.html"},
+    {"src": "/[^.]*$", "dest": "/index.html", "status": 404}
   ]
 }

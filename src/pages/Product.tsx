@@ -4,7 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowUpRight, Star } from 'lucide-react'
 import { ProductConfiguration } from '@/components/products/ProductConfiguration'
 import { preferredVariant, activeVariants } from '@/components/products/ProductCard'
-import { Empty, ErrorBoundary, ErrorMessage, Spinner } from '@/components/common/Feedback'
+import { ErrorBoundary, ErrorMessage, Spinner } from '@/components/common/Feedback'
 import Seo from '@/components/common/Seo'
 import { getProduct, getReviews, submitReview } from '@/services/store'
 import { useSettings } from '@/hooks/useCatalogue'
@@ -26,12 +26,17 @@ function Concept() {
     <Seo title="iPhone 18 Pro Max concept" image={conceptImage(finish)} />
     <div className="breadcrumb"><Link to="/">Home</Link> / iPhone 18 Pro Max concept</div>
     <div className="product-detail"><div className="detail-visual concept-preview">
-      <img src={conceptImage(finish)} alt={finish.name + ' iPhone 18 Pro Max concept'} className="hero-poster" />
+      <img src={conceptImage(finish)} alt={finish.name + ' iPhone 18 Pro Max concept'} className="hero-poster" fetchPriority="high" />
       {inspect && <div className={`hero-canvas ${ready?'is-ready':''}`}><ErrorBoundary fallback={null}><Suspense fallback={null}><ConceptScene finish={finish.material} progress={progress} single showcase onReady={()=>setReady(true)} /></Suspense></ErrorBoundary></div>}
     </div>
     <div className="detail-copy"><span className="eyebrow section-eyebrow">3D DESIGN STUDY</span><h1>iPhone 18 Pro Max concept</h1><p>Explore an independent iPhone-inspired design in {finish.name}.</p>
-      {!inspect && !reduced && <button type="button" className="button subtle" onClick={()=>setInspect(true)}>Inspect 3D concept</button>}
-      {ready && <label>Rotate the concept<input type="range" min={0} max={100} value={turn} onChange={e=>{const value=Number(e.target.value);setTurn(value); progress.current=value/100}} /></label>}
+      <nav className="options concept-finishes" aria-label="Concept finishes">{conceptFinishes.map(option =>
+        <Link key={option.slug} to={'?finish=' + option.slug} aria-current={option.slug === finish.slug ? 'page' : undefined}>
+          <span className="concept-swatch" style={{ backgroundColor: option.swatch }} />{option.name}
+        </Link>
+      )}</nav>
+      {(inspect || !reduced) && <button type="button" className="button subtle" onClick={() => { setInspect(!inspect); setReady(false) }}>{inspect ? 'Show image' : 'Inspect 3D concept'}</button>}
+      {inspect && ready && <label>Rotate the concept<input type="range" min={0} max={100} value={turn} onChange={e=>{const value=Number(e.target.value);setTurn(value); progress.current=value/100}} /></label>}
       <Link className="button primary" to="/shop/phones">SHOP AVAILABLE PHONES <ArrowUpRight size={17} /></Link></div></div>
   </section>
 }
@@ -62,11 +67,11 @@ export default function Product() {
   if (query.isPending) return <div className="shell page"><Spinner label="Loading product" /></div>
   if (query.isError) return <div className="shell page"><ErrorMessage error={query.error} retry={()=>void query.refetch()} /></div>
   const p=query.data
-  if (!p) return <div className="shell page"><Seo title="Product unavailable" /><Empty title="Product unavailable"><Link to="/shop" className="button primary">Explore the store</Link></Empty></div>
+  if (!p) return <div className="shell page"><Seo title="Product unavailable" privatePage /><div className="page-intro"><h1>Product unavailable<span>.</span></h1></div><Link to="/shop" className="button primary">Explore the store</Link></div>
   const v=preferredVariant(activeVariants(p))
   const structured=p.demo?undefined:{'@context':'https://schema.org','@type':'Product',name:p.name,description:p.description,image:p.cover_url || undefined,brand:{'@type':'Brand',name:p.brands.name},sku:v?.sku,offers:v?{'@type':'Offer',price:v.price/100,priceCurrency:currency,availability:'https://schema.org/'+(v.stock?'InStock':'OutOfStock')}:undefined}
   return <div className="shell page">
-    <Seo title={p.name} description={p.description} image={p.cover_url ?? undefined} structured={structured} />
+    <Seo title={p.name} description={p.description} image={p.cover_url ?? undefined} structured={structured} privatePage={p.demo} />
     <div className="breadcrumb"><Link to="/">Home</Link><span>/</span><Link to={'/shop/'+p.categories.slug}>{p.categories.name}</Link><span>/</span>{p.name}</div>
     <ProductConfiguration key={p.id + ':' + params.get('variant')} product={p} initial={params.get('variant') ?? undefined} />
     {(Object.keys(p.specifications).length > 0 || p.warranty || p.delivery_info) && <section className="product-information"><h2>Product information</h2><dl className="specs">{Object.entries({...p.specifications,warranty:p.warranty,delivery:p.delivery_info}).filter(([,value])=>value).map(([key,value])=><div key={key}><dt>{titleCase(key)}</dt><dd>{value}</dd></div>)}</dl></section>}

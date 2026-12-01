@@ -1,6 +1,7 @@
 import { lazy,Suspense } from 'react'
 import { Link,Navigate,Route,Routes } from 'react-router-dom'
 import { Empty,ErrorBoundary,Spinner } from '@/components/common/Feedback'
+import Seo from '@/components/common/Seo'
 import StoreLayout from '@/layouts/StoreLayout'
 import Home from '@/pages/Home'
 
@@ -31,7 +32,13 @@ const AdminInventory=lazy(()=>import('@/admin/pages/AdminOperations').then(m=>({
 const AdminContent=lazy(()=>import('@/admin/pages/AdminContent').then(m=>({default:m.AdminContent})))
 const AdminSettings=lazy(()=>import('@/admin/pages/AdminContent').then(m=>({default:m.AdminSettings})))
 
-function Missing() {return <div className="shell page"><Empty title="Page unavailable"><Link className="button primary" to="/">Back to home</Link></Empty></div>}
+function Missing() {
+  return <div className="shell page">
+    <Seo title="Page unavailable" privatePage />
+    <div className="page-intro"><h1>Page unavailable<span>.</span></h1><p>This page may have moved or the address may be incorrect.</p></div>
+    <Link className="button primary" to="/">Back to home</Link>
+  </div>
+}
 export default function App() {
   return <ErrorBoundary fallback={<div className="shell page"><Empty title="The page could not load"><a href="/" className="button primary">Return home</a></Empty></div>}>
   <Suspense fallback={<div className="shell page"><Spinner /></div>}><Routes>

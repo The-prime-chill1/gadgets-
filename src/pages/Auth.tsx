@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
-import { changePassword, login, sendRecovery } from '@/services/auth'
+import { changePassword, login, recoveryUrl, sendRecovery, verifyPasswordLink } from '@/services/auth'
 import { ErrorMessage, Spinner } from '@/components/common/Feedback'
 import Seo from '@/components/common/Seo'
 
@@ -48,9 +48,18 @@ function PasswordField({ label, autoComplete, field, error }: {
 export default function AuthPage({ mode }: { mode: Mode }) {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState<Error>()
-  const { user, loading, recovery, finishRecovery } = useAuth()
+  const [verifying, setVerifying] = useState(false)
+  const [invalidLink, setInvalidLink] = useState(false)
+  const { user, loading, recovery, startRecovery, finishRecovery } = useAuth()
   const navigate = useNavigate()
-  const { state, search } = useLocation()
+  const { state, search, hash } = useLocation()
+  const fragment = new URLSearchParams(hash.slice(1))
+  const query = new URLSearchParams(search)
+  const type = fragment.get('type')
+  const tokenHash = fragment.get('token_hash')
+  const hasVerificationLink = mode === 'reset-password' && Boolean(tokenHash) && (type === 'recovery' || type === 'invite')
+  const isResetReady = mode === 'reset-password' && user && recovery
+  const onRecoveryOrigin = window.location.origin === new URL(recoveryUrl).origin
   const from = typeof state?.from === 'string' && /^\/admin(?:\/|$)/.test(state.from) && !state.from.includes('\\')
     ? state.from : '/admin'
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({
@@ -69,7 +78,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
         navigate(from, { replace: true })
       } else if (mode === 'forgot-password') {
         await sendRecovery(values.email)
-        setNotice('If this email has an admin account, a reset link is on its way. Open the link in this browser.')
+        setNotice('If this email has an admin account, a reset link is on its way.')
       } else {
         await changePassword(values.password)
         finishRecovery()
@@ -78,20 +87,42 @@ export default function AuthPage({ mode }: { mode: Mode }) {
     } catch (failure) { setError(failure as Error) }
   })
 
+  async function verifyLink() {
+    if (!tokenHash || (type !== 'recovery' && type !== 'invite')) return
+    setVerifying(true)
+    try {
+      await verifyPasswordLink(tokenHash, type)
+      startRecovery()
+      navigate('/reset-password', { replace: true })
+    } catch {
+      setInvalidLink(true)
+    } finally {
+      setVerifying(false)
+    }
+  }
+
   return <div className="shell page">
     <Seo title={copy[mode].heading} privatePage />
     <div className="auth-layout">
       <div className="auth-visual">
-        <img className="hero-poster auth-phone" src="/images/showcase-glacier.webp" alt="" decoding="async" />
+        <img className="auth-phone" src="/images/showcase-glacier.webp" alt="" decoding="async" />
         <div><span className="eyebrow">CHILL GADGETS</span><h2>Store administration</h2></div>
       </div>
       <div className="auth-form">
         <span className="auth-icon"><LockKeyhole size={22} /></span>
         <h1>{copy[mode].heading}</h1>
         {mode === 'login' && <p>Sign in to manage the store.</p>}
-        {new URLSearchParams(search).has('error') && <p role="alert">This link is invalid or has expired. Request a new reset link.</p>}
-        {mode === 'reset-password' && (loading || !user || !recovery)
-          ? loading ? <Spinner /> : <p>Open your reset link first. <Link className="accent" to="/forgot-password">Request another link.</Link></p>
+        {mode === 'forgot-password' && !onRecoveryOrigin
+          ? <a className="button primary" href={recoveryUrl}>Continue to password recovery <ArrowRight size={16} /></a>
+          : mode === 'reset-password' && (hasVerificationLink || !isResetReady)
+          ? loading ? <Spinner /> : invalidLink || query.has('error') || fragment.has('error')
+            ? <p role="alert">This link is invalid or has expired. <Link className="accent" to="/forgot-password">Request another link.</Link></p>
+            : hasVerificationLink
+              ? <div className="stack"><p>{type === 'invite' ? 'Accept your invitation to set a password.' : 'Continue to verify your password reset link.'}</p>
+                <button className="button primary" type="button" onClick={() => void verifyLink()} disabled={verifying}>
+                  {verifying ? 'Verifying…' : type === 'invite' ? 'Accept invitation' : 'Continue'} <ArrowRight size={16} />
+                </button></div>
+              : <p>Open your reset link first. <Link className="accent" to="/forgot-password">Request another link.</Link></p>
           : <form className="stack" onSubmit={submit}>
             {mode !== 'reset-password' && <label>Email
               <input type="email" autoComplete={mode === 'login' ? 'username' : 'email'}

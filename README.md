@@ -9,11 +9,20 @@ Run `npm ci` and `npm run dev`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLI
 ## Connect the live store
 
 1. Apply the store's private Supabase migrations with the project owner's CLI or SQL Editor access. The store operator keeps the migration and provisioning files locally.
-2. In Supabase Authentication settings, turn off **Allow new users to sign up**. Keep email confirmation enabled. Set the live storefront URL under Auth URL Configuration, allow its `/reset-password` redirect, and configure transactional email for invitations and recovery.
+2. In Supabase **Authentication → URL Configuration**, set **Site URL** to `https://gadgets-chilltechltd.vercel.app` and add `https://gadgets-chilltechltd.vercel.app/reset-password` under **Redirect URLs**. Keep public signups disabled and email confirmation enabled.
 3. Invite approved staff in Authentication → Users. After they verify their email, assign their store admin roles using the private provisioning script. Staff can set a password with **Forgot password?** at `/login`.
 4. Sign in at `/login` and open `/admin`. Add approved business contact and policy details, the WhatsApp number, delivery zones, and authorized product imagery and inventory. Use manual delivery zones where rates are individually arranged. Clear any test inventory before accepting real orders.
-5. Deploy with `npm run build` and serve `dist` via a static host with an SPA fallback. Vercel routing and a static robots file are included. Set `VITE_SITE_URL` to the public HTTPS origin at build time to generate `sitemap.xml`. Rebuild after adding pages or published products to refresh the sitemap.
+5. Deploy with `npm run build` and serve `dist` via a static host with an SPA fallback. The build generates `sitemap.xml` and `robots.txt` for the live Vercel domain. Set `VITE_SITE_URL` only when using a different canonical origin. Rebuild after adding published products to refresh the sitemap.
 6. Place a test guest order, confirm the saved receipt and WhatsApp content, verify stock and tracking, and progress or cancel the order in Admin.
+
+### Supabase email links
+
+In **Authentication → Email Templates**, use the following link targets for staff invitations and password recovery. Both open the storefront password screen and let the recipient confirm before using the link. Configure transactional email delivery for staff inboxes.
+
+- For **Invite user**, use `{{ .SiteURL }}/reset-password#token_hash={{ .TokenHash }}&type=invite`.
+- For **Reset password**, use `{{ .SiteURL }}/reset-password#token_hash={{ .TokenHash }}&type=recovery`.
+
+Request a fresh email after updating the settings. Previously sent links retain their original destination.
 
 ## Commerce and media
 

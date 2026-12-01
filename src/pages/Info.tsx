@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useMatch } from 'react-router-dom'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ArrowUpRight, Clock, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { useSettings } from '@/hooks/useCatalogue'
@@ -62,9 +62,17 @@ const shoppingFAQs = [
   { id: 'accessories', question: 'How do I check accessory compatibility?', answer: 'Compare the listed compatibility with your exact device model. Contact the store if your model is missing.' },
 ]
 export function Policy() {
-  const {pathname}=useLocation()
+  const delivery = useMatch('/delivery')
+  const returns = useMatch('/returns')
   const settings=useSettings().data
-  const label=pathname==='/delivery'?'Delivery':pathname==='/returns'?'Returns':'Terms of use'
-  const detail=pathname==='/delivery'?settings?.delivery_text:pathname==='/returns'?settings?.returns_text:settings?.terms_text
-  return <div className="shell page"><Seo title={label} /><div className="page-intro"><h1>{label}<span>.</span></h1><p className="preserve-lines">{detail||'Contact the store for the current details.'}</p><Link className="text-link" to="/contact">Contact the store <ArrowUpRight size={16} /></Link></div></div>
+  const label = delivery ? 'Delivery' : returns ? 'Returns' : 'Terms of use'
+  const detail = delivery ? settings?.delivery_text : returns ? settings?.returns_text : settings?.terms_text
+  return <div className="shell page support-page">
+    <Seo title={label} />
+    <div className="page-intro"><Link className="text-link" to="/policies">Store policies <ArrowUpRight size={16} /></Link><h1>{label}<span>.</span></h1></div>
+    <article className="panel policy-copy">
+      <p className="preserve-lines">{detail?.trim() || 'Contact the store for the current details.'}</p>
+      <Link className="text-link" to="/contact">Contact the store <ArrowUpRight size={16} /></Link>
+    </article>
+  </div>
 }

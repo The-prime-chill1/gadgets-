@@ -1,4 +1,5 @@
 import { setAdminSessionPreference, supabase } from '@/lib/supabase'
+import { getSiteOrigin } from '@/lib/site'
 import { checked } from './store'
 
 export async function login(email: string, password: string, remember: boolean) {
@@ -10,6 +11,17 @@ export async function login(email: string, password: string, remember: boolean) 
     throw error
   }
 }
-export const sendRecovery = async (email: string) => checked(await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+'/reset-password'}))
+const siteOrigin = getSiteOrigin(import.meta.env.VITE_SITE_URL)
+export const recoveryUrl = new URL('/forgot-password', siteOrigin).href
+
+export async function sendRecovery(email: string) {
+  const redirectTo = new URL('/reset-password', siteOrigin).href
+  checked(await supabase.auth.resetPasswordForEmail(email, { redirectTo }))
+}
+
+export async function verifyPasswordLink(tokenHash: string, type: 'recovery' | 'invite') {
+  const data = checked(await supabase.auth.verifyOtp({ token_hash: tokenHash, type }))
+  if (!data.session) throw new Error('This link is invalid or has expired.')
+}
 export const changePassword = async (password: string) => checked(await supabase.auth.updateUser({password}))
 export function logout() { return supabase.auth.signOut({scope:'local'}).then(({error})=>{if(error) throw error}) }
