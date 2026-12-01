@@ -199,6 +199,16 @@ details p{margin-top:9px;color:var(--muted)}
 .admin-custom-spec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end}
 .product-brand-field{display:flex;align-items:end;flex-wrap:wrap;gap:8px}
 .product-brand-field label{flex:1 1 140px}
+.admin-product-form{gap:20px}
+.admin-product-section h2{margin:0;font-size:1.18rem}
+.admin-product-section>.media-field{max-width:640px}
+.admin-product-section>.muted,.admin-product-status p{font-size:.86rem}
+.admin-product-status{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;padding:13px 15px;border:1px solid #dbe7f6;border-radius:8px;background:#f3f7fe}
+.admin-product-status p{margin-top:4px;color:var(--muted)}
+.admin-product-details{padding:12px 14px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.admin-product-details summary{cursor:pointer;font-weight:700;font-size:.9rem}
+.admin-product-details[open]>summary{margin-bottom:12px}
+.admin-product-details>div+div,.admin-product-details>label+fieldset{margin-top:12px}
 .media-field{display:grid;gap:6px;align-content:start}
 .media-field .button{justify-self:start}
 .media-preview{width:100px;height:62px;border:1px solid var(--line);border-radius:6px;overflow:hidden}

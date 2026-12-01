@@ -36,8 +36,10 @@ export async function getAdminProducts(search = '',page = 0) {
 }
 export const getAdminProduct = async (id: string) =>
   checked(await supabase.from('products').select('*,categories(*),brands(*),product_images(*),product_variants(*)').eq('id',id).maybeSingle()) as Product|null
-export async function saveProduct(id: string|null, row: Row) {
-  const product=checked(await (id?supabase.from('products').update(row).eq('id',id):supabase.from('products').insert(row)).select('id').single())
+export async function saveProduct(id: string, row: Row, createDraft = false) {
+  const products = supabase.from('products')
+  const request = createDraft ? products.upsert({ ...row, id }, { onConflict: 'id' }) : products.update(row).eq('id', id)
+  const product = checked(await request.select('id').single())
   if(!product) throw new Error('The product could not be saved.')
   return product.id as string
 }
@@ -45,6 +47,11 @@ export const cloneProduct = async (id:string) => checked(await supabase.rpc('dup
 export const deleteProduct = async (id:string) => checked(await supabase.from('products').delete().eq('id',id))
 export const saveVariant = async (product_id:string,id:string|null,row:Row) =>
   checked(await (id?supabase.from('product_variants').update(row).eq('id',id):supabase.from('product_variants').insert({...row,product_id})))
+export const saveFirstVariant = async (productId: string, variantId: string, row: Row) =>
+  checked(await supabase.from('product_variants').upsert(
+    { ...row, id: variantId, product_id: productId },
+    { onConflict: 'id', ignoreDuplicates: true },
+  ))
 export const deleteVariant = async (id:string) => checked(await supabase.from('product_variants').delete().eq('id',id))
 export const saveImage = async (product_id:string,row:Omit<ProductImage,'id'>) => checked(await supabase.from('product_images').insert({...row,product_id}))
 export const deleteImage = async (id:string) => checked(await supabase.from('product_images').delete().eq('id',id))

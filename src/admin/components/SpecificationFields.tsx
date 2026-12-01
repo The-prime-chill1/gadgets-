@@ -14,6 +14,7 @@ const productFields = [
   { key: 'display', label: 'Display', placeholder: '6.7-inch OLED' },
   { key: 'camera', label: 'Camera', placeholder: '48 MP main camera' },
   { key: 'battery', label: 'Battery', placeholder: '4,000 mAh' },
+  { key: 'colour', label: 'Colour', placeholder: 'Midnight Blue' },
 ] as const
 
 const variantFields = [
