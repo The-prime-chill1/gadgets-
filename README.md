@@ -17,7 +17,7 @@ Run `npm ci` and `npm run dev`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLI
 
 ### Supabase email links
 
-In **Authentication → Email Templates**, use the following link targets for staff invitations and password recovery. Both open the storefront password screen and let the recipient confirm before using the link. Configure transactional email delivery for staff inboxes.
+In **Authentication → Email Templates**, use the following link targets to let recipients open the password form in any browser. The store verifies the link when they submit the new password. If you use Supabase's default recovery template, request and open the reset email in the same browser. Configure transactional email delivery for staff inboxes.
 
 - For **Invite user**, use `{{ .SiteURL }}/reset-password#token_hash={{ .TokenHash }}&type=invite`.
 - For **Reset password**, use `{{ .SiteURL }}/reset-password#token_hash={{ .TokenHash }}&type=recovery`.

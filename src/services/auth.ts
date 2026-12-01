@@ -1,5 +1,6 @@
 import { setAdminSessionPreference, supabase } from '@/lib/supabase'
 import { getSiteOrigin } from '@/lib/site'
+import { resetPasswordPath } from '@/lib/passwordLinks'
 import { checked } from './store'
 
 export async function login(email: string, password: string, remember: boolean) {
@@ -15,7 +16,7 @@ const siteOrigin = getSiteOrigin(import.meta.env.VITE_SITE_URL)
 export const recoveryUrl = new URL('/forgot-password', siteOrigin).href
 
 export async function sendRecovery(email: string) {
-  const redirectTo = new URL('/reset-password', siteOrigin).href
+  const redirectTo = new URL(resetPasswordPath, siteOrigin).href
   checked(await supabase.auth.resetPasswordForEmail(email, { redirectTo }))
 }
 

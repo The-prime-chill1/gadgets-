@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { normalizePasswordCallback } from './passwordLinks'
 
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
@@ -39,6 +40,15 @@ const authStorage = {
   },
 }
 
+normalizePasswordCallback()
+
 export const supabase = createClient(url, key, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce', storage: authStorage },
+  auth: {
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    flowType: 'pkce',
+    storage: authStorage,
+    experimental: { appendPkceFlowIdToRedirects: true },
+  },
 })
