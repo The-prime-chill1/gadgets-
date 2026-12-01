@@ -157,6 +157,7 @@ details p{margin-top:9px;color:var(--muted)}
 .admin-sidebar .admin-store-link{color:#a8cfff}
 .admin-mobile-header{display:none}
 .admin-main{width:100%;max-width:1640px;margin-inline:auto;padding:clamp(22px,3.25vw,48px) clamp(18px,3vw,45px) 44px;min-width:0}
+.admin-main th,.admin-nowrap{white-space:nowrap}
 .admin-title{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}
 .admin-title h1{font-size:clamp(1.75rem,3.8vw,3rem)}
 .admin-title h2{font-size:1.25rem;margin:0}
