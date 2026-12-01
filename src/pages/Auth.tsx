@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
-import { changePassword, login, recoveryUrl, sendRecovery, verifyPasswordLink } from '@/services/auth'
+import { changePassword, login, logout, recoveryUrl, sendRecovery, verifyPasswordLink } from '@/services/auth'
 import { ErrorMessage, Spinner } from '@/components/common/Feedback'
 import Seo from '@/components/common/Seo'
 
@@ -49,7 +49,8 @@ export default function AuthPage({ mode }: { mode: Mode }) {
   const [notice, setNotice] = useState('')
   const [error, setError] = useState<Error>()
   const [verifying, setVerifying] = useState(false)
-  const [invalidLink, setInvalidLink] = useState(false)
+  const [invalidLink, setInvalidLink] = useState<string>()
+  const [leaving, setLeaving] = useState(false)
   const { user, loading, recovery, startRecovery, finishRecovery } = useAuth()
   const navigate = useNavigate()
   const { state, search, hash } = useLocation()
@@ -95,9 +96,23 @@ export default function AuthPage({ mode }: { mode: Mode }) {
       startRecovery()
       navigate('/reset-password', { replace: true })
     } catch {
-      setInvalidLink(true)
+      setInvalidLink(hash)
     } finally {
       setVerifying(false)
+    }
+  }
+
+  async function cancelRecovery() {
+    setError(undefined)
+    setLeaving(true)
+    try {
+      await logout()
+      finishRecovery()
+      navigate('/login', { replace: true })
+    } catch (failure) {
+      setError(failure as Error)
+    } finally {
+      setLeaving(false)
     }
   }
 
@@ -115,11 +130,11 @@ export default function AuthPage({ mode }: { mode: Mode }) {
         {mode === 'forgot-password' && !onRecoveryOrigin
           ? <a className="button primary" href={recoveryUrl}>Continue to password recovery <ArrowRight size={16} /></a>
           : mode === 'reset-password' && (hasVerificationLink || !isResetReady)
-          ? loading ? <Spinner /> : invalidLink || query.has('error') || fragment.has('error')
+          ? loading ? <Spinner /> : invalidLink === hash || query.has('error') || fragment.has('error')
             ? <p role="alert">This link is invalid or has expired. <Link className="accent" to="/forgot-password">Request another link.</Link></p>
             : hasVerificationLink
               ? <div className="stack"><p>{type === 'invite' ? 'Accept your invitation to set a password.' : 'Continue to verify your password reset link.'}</p>
-                <button className="button primary" type="button" onClick={() => void verifyLink()} disabled={verifying}>
+                <button className="button primary" type="button" onClick={() => void verifyLink()} disabled={verifying || leaving}>
                   {verifying ? 'Verifying…' : type === 'invite' ? 'Accept invitation' : 'Continue'} <ArrowRight size={16} />
                 </button></div>
               : <p>Open your reset link first. <Link className="accent" to="/forgot-password">Request another link.</Link></p>
@@ -137,11 +152,13 @@ export default function AuthPage({ mode }: { mode: Mode }) {
               <label className="check-field"><input type="checkbox" {...register('remember')} /> Remember me</label>
               <Link className="text-link" to="/forgot-password">Forgot password?</Link>
             </div>}
-            {error && <ErrorMessage error={error} />}
             {notice && <p role="status">{notice}</p>}
-            <button className="button primary" disabled={isSubmitting || (mode === 'login' && loading)}>{copy[mode].action} <ArrowRight size={16} /></button>
+            <button className="button primary" disabled={isSubmitting || leaving || (mode === 'login' && loading)}>{copy[mode].action} <ArrowRight size={16} /></button>
           </form>}
-        {mode !== 'login' && <p><Link className="accent" to="/login">Back to admin sign in</Link></p>}
+        {error && <ErrorMessage error={error} />}
+        {mode === 'reset-password' && recovery
+          ? <button className="button subtle auth-cancel" type="button" disabled={leaving || verifying || isSubmitting} onClick={() => void cancelRecovery()}>Cancel and sign out</button>
+          : mode !== 'login' && <p><Link className="accent" to="/login">Back to admin sign in</Link></p>}
       </div>
     </div>
   </div>
