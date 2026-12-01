@@ -1,5 +1,9 @@
 export const money = (minor: number, currency = 'NGN') =>
   new Intl.NumberFormat('en-NG', { style: 'currency', currency, maximumFractionDigits: minor % 100 ? 2 : 0 }).format(minor / 100)
+export function priceInMinorUnits(value?: string) {
+  const amount = Number(value)
+  return value?.trim() && Number.isFinite(amount) && amount >= 0 && amount <= 21474836.47 ? Math.round(amount * 100) : null
+}
 export const titleCase = (value: string) => value.replaceAll('-', ' ').replace(/\b\w/g, c => c.toUpperCase())
 export const conditionLabel = (value: string) => ({ new: 'Brand New', 'uk-used': 'UK Used', used: 'Used' })[value] ?? value
 export const phoneDigits = (value: string) => {

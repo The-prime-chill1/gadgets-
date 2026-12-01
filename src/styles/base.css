@@ -18,6 +18,7 @@ h3{font-size:1.16rem}
 p{line-height:1.65}
 .shell{width:var(--shell);margin-inline:auto}
 main{min-height:55vh}
+#main-content,#catalogue-search{scroll-margin-top:100px}
 .skip-link{position:fixed;z-index:120;top:10px;left:10px;padding:12px;background:#fff;transform:translateY(-150%)}
 .skip-link:focus{transform:translateY(0)}
 .eyebrow{font-size:.71rem;letter-spacing:.145em;font-weight:800;display:inline-flex;align-items:center;gap:8px;line-height:1.4}

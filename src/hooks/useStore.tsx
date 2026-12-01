@@ -29,8 +29,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   function setLine(id: string, quantity: number, saved = false) {
     const line = { variant_id: id, quantity: Math.max(0, Math.min(20, Math.floor(quantity))), saved }
-    const previous = lines.current
-    const next = line.quantity ? [...previous.filter(l => l.variant_id !== id), line] : previous.filter(l => l.variant_id !== id)
+    const next = [...lines.current]
+    const index = next.findIndex(item => item.variant_id === id)
+    if (index === -1) {
+      if (line.quantity) next.push(line)
+    } else if (line.quantity) {
+      next[index] = line
+    } else {
+      next.splice(index, 1)
+    }
     lines.current = next
     setCart(next)
     persist(CART, next)

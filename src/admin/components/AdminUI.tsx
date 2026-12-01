@@ -49,12 +49,6 @@ export function majorToMinor(value:string) {
   if(!value||!Number.isSafeInteger(result)||result<0||result>2147483647)throw new Error('Enter a valid amount.')
   return result
 }
-export function stringMap(value:string) {
-  if(!value.trim()) return {}
-  const rows=value.split('\n').map(line=>line.trim()).filter(Boolean)
-  return Object.fromEntries(rows.map(line=>{const sep=line.indexOf('=');if(sep<1)throw new Error('Enter each specification as Key = Value.');return [line.slice(0,sep).trim().toLowerCase(),line.slice(sep+1).trim()]}))
-}
-export const mapText=(values:Record<string,string>={})=>Object.entries(values).map(([k,v])=>k+' = '+v).join('\n')
 export function requireMedia(value:string|null) {
   if(value&&!/^https:\/\/[^\s]+$/i.test(value)&&!/^\/(?!\/)[^\s]+$/.test(value)) throw new Error('Use an HTTPS media URL or a local asset path.')
   return value

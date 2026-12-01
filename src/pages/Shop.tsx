@@ -6,7 +6,7 @@ import { Dialog, Empty, ErrorMessage, Skeletons } from '@/components/common/Feed
 import Seo from '@/components/common/Seo'
 import ProductCard, { activeVariants } from '@/components/products/ProductCard'
 import { getBrands, getCatalogue, getCategories, getPromotions, type Filters } from '@/services/store'
-import { titleCase } from '@/lib/format'
+import { priceInMinorUnits, titleCase } from '@/lib/format'
 import { storeDepartments } from '@/lib/site'
 import type { Variant } from '@/types/store'
 
@@ -35,6 +35,8 @@ export default function Shop({ deals = false }: { deals?: boolean }) {
   const promotions = useQuery({queryKey:['promotions'],queryFn:getPromotions,enabled:deals}).data ?? []
   const title = deals ? 'Deals' : category ? (categories.find(c=>c.slug===category)?.name ?? titleCase(category)) : 'Shop all gadgets'
   const hasFilters = Boolean(filters.q || fields.some(key => filters[key]) || (!path && category))
+  const minPrice = priceInMinorUnits(filters.min)
+  const maxPrice = priceInMinorUnits(filters.max)
   const update = (key: string, val: string) => {
     const next = new URLSearchParams(params)
     if (key !== 'page') next.delete('page')
@@ -50,11 +52,19 @@ export default function Shop({ deals = false }: { deals?: boolean }) {
     {!path && !deals && select('Category','category',departments)}
     {select('Brand','brand',brands.map(b=>[b.slug,b.name]))}
     {select('Condition','condition',conditions)}{select('Availability','availability',[['in','In stock'],['out','Out of stock']])}
-    {(['storage','ram','colour','min','max'] as const).map(key => <form key={key + ':' + (params.get(key) ?? '')} onSubmit={event=>{event.preventDefault();update(key,String(new FormData(event.currentTarget).get('value')).trim())}}><label>{({min:'Minimum price',max:'Maximum price',ram:'RAM',storage:'Storage',colour:'Colour'})[key]}<span className="input-with-button"><input name="value" type={key==='min'||key==='max'?'number':'text'} min={0} defaultValue={params.get(key) ?? ''} placeholder={key==='storage'?'e.g. 256GB':key==='ram'?'e.g. 16GB':key==='colour'?'e.g. Blue':'Any price'} /><button aria-label={`Apply ${key} filter`}><ArrowRight size={15} /></button></span></label></form>)}
+    {(['storage','ram','colour','min','max'] as const).map(key => {
+      const isPrice = key === 'min' || key === 'max'
+      return <form key={key + ':' + (params.get(key) ?? '')} onSubmit={event=>{event.preventDefault();update(key,String(new FormData(event.currentTarget).get('value')).trim())}}>
+        <label>{({min:'Minimum price',max:'Maximum price',ram:'RAM',storage:'Storage',colour:'Colour'})[key]}
+          <span className="input-with-button"><input name="value" type={isPrice ? 'number' : 'text'} min={isPrice ? 0 : undefined} step={isPrice ? '0.01' : undefined}
+            defaultValue={params.get(key) ?? ''} placeholder={key==='storage'?'e.g. 256GB':key==='ram'?'e.g. 16GB':key==='colour'?'e.g. Blue':'Any price'} /><button aria-label={`Apply ${key} filter`}><ArrowRight size={15} /></button></span>
+        </label>
+      </form>
+    })}
     <button className="button subtle" type="button" onClick={()=>setParams({})}><X size={16} /> Clear all filters</button>
   </div>
   const matchVariants = (v: Variant) => (!filters.condition || v.condition===filters.condition)
-    && (!filters.min || v.price >= Number(filters.min)*100) && (!filters.max || v.price <= Number(filters.max)*100)
+    && (minPrice === null || v.price >= minPrice) && (maxPrice === null || v.price <= maxPrice)
     && (!filters.storage || v.options.storage?.toLowerCase()===filters.storage.toLowerCase()) && (!filters.ram || v.options.ram?.toLowerCase()===filters.ram.toLowerCase())
     && (!filters.colour || v.options.colour?.toLowerCase()===filters.colour.toLowerCase())
     && (!filters.availability || (filters.availability==='in'?v.stock>0:v.stock===0))

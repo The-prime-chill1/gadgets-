@@ -55,7 +55,9 @@ export default function Checkout() {
     } catch (e) { setProblem(e as Error) }
   })
   return <div className="shell page"><Seo title="Checkout" privatePage /><div className="breadcrumb"><Link to="/cart">Shopping bag</Link> / Checkout</div><CheckoutGreeting />
-    {bag.cart.length>0 && bag.query.isPending ? <Spinner /> : bag.query.isError ? <ErrorMessage error={bag.query.error} retry={()=>void bag.query.refetch()} /> : !bag.active.length || bag.invalid ? <Empty title="Your bag needs attention"><Link className="button primary" to="/cart">Review bag</Link></Empty> :
+    {bag.cart.length>0 && bag.query.isPending ? <Spinner /> : bag.query.isError ? <ErrorMessage error={bag.query.error} retry={()=>void bag.query.refetch()} />
+      : bag.invalid ? <Empty title="Your bag needs attention" text="Review item availability and quantities before checking out."><Link className="button primary" to="/cart">Review bag</Link></Empty>
+      : !bag.active.length ? <Empty title="Your bag is empty"><Link className="button primary" to={bag.cart.length ? '/cart' : '/shop'}>{bag.cart.length ? 'View saved items' : 'Shop gadgets'}</Link></Empty> :
       <div className="order-grid"><form className="panel stack" id="checkout-form" onSubmit={place}>
         <h2>Delivery details</h2>
         <div className="form-grid">{([
@@ -71,6 +73,7 @@ export default function Checkout() {
         {discount.isSuccess && discount.data===null && <small>This coupon is unavailable.</small>}{discount.isError && <ErrorMessage error={discount.error} />}
         <small>{quote.isFetching?'Checking delivery…':quote.isError?'Delivery will be checked when you submit.':fee===null?'The store will confirm delivery arrangements.':quote.data?.zone}</small>
         <button form="checkout-form" className="button primary" disabled={form.formState.isSubmitting || discount.isFetching || Boolean(code && !discount.data)}>{form.formState.isSubmitting?'PLACING ORDER…':'PLACE ORDER'} <ArrowRight size={17} /></button><p className="secure-note"><ShieldCheck size={16} /> Confirm payment and delivery with the store after ordering.</p>
+        <Link className="text-link" to="/privacy-policy">How we use your order details</Link>
       </aside></div>}
   </div>
 }

@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { priceInMinorUnits } from '@/lib/format'
 import type { Brand, Category, Delivery, FAQ, Order, Product, Promotion, Review, Settings, TimelineEntry } from '@/types/store'
 
 type StoreResponse = { data: unknown; error: { message: string; code?: string } | null }
@@ -58,15 +59,10 @@ export const getVariants = async (ids: string[]) => ids.length
 
 export type Filters = { category?: string; brand?: string; condition?: string; q?: string; min?: string; max?: string; storage?: string; ram?: string; colour?: string; availability?: string; sort?: string; section?: string; page?: number; limit?: number }
 
-function priceFilter(value?: string) {
-  const amount = Number(value)
-  return value && Number.isFinite(amount) && amount >= 0 && amount <= 21474836.47 ? Math.round(amount * 100) : null
-}
-
 export async function getCatalogue(f: Filters = {}) {
   const { ids, total } = await storeRequest(() => supabase.rpc('catalogue', {
     p_category: f.category ?? '', p_brand: f.brand ?? '', p_condition: f.condition ?? '', p_search: f.q?.trim() ?? '',
-    p_min: priceFilter(f.min), p_max: priceFilter(f.max), p_storage: f.storage?.trim() ?? '', p_ram: f.ram?.trim() ?? '',
+    p_min: priceInMinorUnits(f.min), p_max: priceInMinorUnits(f.max), p_storage: f.storage?.trim() ?? '', p_ram: f.ram?.trim() ?? '',
     p_color: f.colour?.trim() ?? '', p_availability: f.availability ?? '', p_sort: f.sort ?? 'featured',
     p_section: f.section ?? '', p_page: f.page ?? 0, p_limit: f.limit ?? 12,
   })) as { ids: string[]; total: number }

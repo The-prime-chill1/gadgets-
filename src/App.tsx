@@ -16,7 +16,7 @@ const TrackOrder=lazy(()=>import('@/pages/OrderPages').then(m=>({default:m.Track
 const About=lazy(()=>import('@/pages/Info').then(m=>({default:m.About})))
 const Contact=lazy(()=>import('@/pages/Info').then(m=>({default:m.Contact})))
 const Faq=lazy(()=>import('@/pages/Info').then(m=>({default:m.Faq})))
-const Policy=lazy(()=>import('@/pages/Info').then(m=>({default:m.Policy})))
+const Policy=lazy(()=>import('@/pages/Privacy').then(m=>({default:m.Policy})))
 const Privacy=lazy(()=>import('@/pages/Privacy').then(m=>({default:m.Privacy})))
 const Policies=lazy(()=>import('@/pages/Privacy').then(m=>({default:m.Policies})))
 const Wishlist=lazy(()=>import('@/pages/Wishlist'))
@@ -50,7 +50,7 @@ export default function App() {
       <Route path="about" element={<About />} /><Route path="contact" element={<Contact />} /><Route path="faq" element={<Faq />} />
       <Route path="privacy-policy" element={<Privacy />} /><Route path="privacy" element={<Navigate to="/privacy-policy" replace />} />
       <Route path="policies" element={<Policies />} /><Route path="policy" element={<Navigate to="/policies" replace />} />
-      {['delivery','returns','terms'].map(path=><Route key={path} path={path} element={<Policy />} />)}
+      {(['delivery','returns','terms'] as const).map(path=><Route key={path} path={path} element={<Policy kind={path} />} />)}
       {(['login','forgot-password','reset-password'] as const).map(mode=><Route key={mode} path={mode} element={<AuthPage key={mode} mode={mode} />} />)}
       <Route path="wishlist" element={<Wishlist />} />
       <Route path="account/wishlist" element={<Navigate to="/wishlist" replace />} />

@@ -2,7 +2,8 @@ import { useState,type FormEvent } from 'react'
 import { useMutation,useQuery,useQueryClient } from '@tanstack/react-query'
 import { Link,useNavigate,useParams } from 'react-router-dom'
 import { ArrowLeft,Copy,Plus,Trash2 } from 'lucide-react'
-import { AdminTitle,Pages,MediaField,formText,optional,majorToMinor,mapText,stringMap,requireMedia,useAdminRefresh } from '../components/AdminUI'
+import { AdminTitle,Pages,MediaField,formText,optional,majorToMinor,requireMedia,useAdminRefresh } from '../components/AdminUI'
+import { SpecificationFields, readSpecificationFields } from '../components/SpecificationFields'
 import { Dialog,Empty,ErrorMessage,Spinner } from '@/components/common/Feedback'
 import { Image } from '@/components/common/Image'
 import { addProductBrand,cloneProduct,deleteImage,deleteProduct,deleteVariant,getAdminProduct,getAdminProducts,saveImage,saveProduct,saveVariant } from '@/services/admin'
@@ -32,7 +33,7 @@ function VariantEditor({ product, variant, close }: {product: Product;variant?: 
   const save=useMutation({mutationFn:async (data:FormData)=>saveVariant(product.id,variant?.id??null,{
     sku:formText(data,'sku'),price:majorToMinor(formText(data,'price')),previous_price:optional(data,'previous_price')?majorToMinor(formText(data,'previous_price')):null,
     ...(variant ? {} : { stock:Number(formText(data,'stock')) }),low_stock_at:Number(formText(data,'low_stock_at')),condition:formText(data,'condition'),active:data.has('active'),
-    options:stringMap(formText(data,'options')),color_hex:optional(data,'color_hex'),image_url:requireMedia(optional(data,'image_url')),model_url:requireMedia(optional(data,'model_url')),
+    options:readSpecificationFields(data,'options'),color_hex:optional(data,'color_hex'),image_url:requireMedia(optional(data,'image_url')),model_url:requireMedia(optional(data,'model_url')),
   }),onSuccess:()=>{refresh();close()},onError:e=>setError(e)})
   return <Dialog title={variant?'Edit variant':'Add variant'} close={close} className="admin-dialog"><form className="stack" onSubmit={e=>{e.preventDefault();save.mutate(new FormData(e.currentTarget))}}>
     <div className="form-grid">
@@ -41,7 +42,7 @@ function VariantEditor({ product, variant, close }: {product: Product;variant?: 
       {!variant&&<label>Starting stock<input name="stock" type="number" min={0} defaultValue={0} required /></label>}<label>Low-stock threshold<input name="low_stock_at" type="number" min={0} defaultValue={variant?.low_stock_at??3} required /></label><label>Colour hex<input name="color_hex" pattern="#[a-fA-F0-9]{6}" placeholder="#4D8DFF" defaultValue={variant?.color_hex??''} /></label>
     </div>
     {variant&&<Link className="text-link" to={'/admin/inventory?sku='+encodeURIComponent(variant.sku)}>Adjust stock in inventory</Link>}
-    <label>Configuration<textarea rows={6} name="options" placeholder={'model = Model name\nstorage = 256GB\ncolour = Blue\nbattery-health = 90%'} defaultValue={mapText(variant?.options)} /><small>Use one Key = Value per line. Supported keys include RAM, processor, graphics, screen size, compatibility, cosmetic-condition, physical-defects, included-accessories and warranty.</small></label>
+    <SpecificationFields name="options" values={variant?.options} />
     <div className="form-grid"><MediaField name="image_url" label="Variant image" value={variant?.image_url??''} /><MediaField name="model_url" label="Variant GLB" kind="model" value={variant?.model_url??''} /></div>
     <label className="check-field"><input name="active" type="checkbox" defaultChecked={variant?.active??true} /> Available in catalogue</label>
     {error&&<ErrorMessage error={error} />}<button className="button primary" disabled={save.isPending}>Save variant</button>
@@ -100,7 +101,7 @@ export function AdminProduct() {
     const slug=formText(data,'slug')||slugify(formText(data,'name'))
     if(slug==='iphone-18-concept')throw new Error('This slug is reserved for the homepage design study.')
     return saveProduct(id??null,{slug,name:formText(data,'name'),description:formText(data,'description'),category_id:formText(data,'category_id'),brand_id:formText(data,'brand_id'),
-    cover_url:requireMedia(optional(data,'cover_url')),model_url:requireMedia(optional(data,'model_url')),warranty:formText(data,'warranty'),delivery_info:formText(data,'delivery_info'),specifications:stringMap(formText(data,'specifications')),
+    cover_url:requireMedia(optional(data,'cover_url')),model_url:requireMedia(optional(data,'model_url')),warranty:formText(data,'warranty'),delivery_info:formText(data,'delivery_info'),specifications:readSpecificationFields(data,'specifications'),
     featured:data.has('featured'),bestseller:data.has('bestseller'),published:data.has('published')})
   },onSuccess:key=>{setSaved(true);refresh();if(!id)navigate('/admin/products/'+key,{replace:true})}})
   const remove=useMutation({mutationFn:async ()=>{if(!confirm)return
@@ -120,7 +121,7 @@ export function AdminProduct() {
       {!categories.data?.length && <p>Add a <Link to="/admin/categories" className="accent">category</Link> before saving.</p>}
       <label>Description<textarea name="description" rows={4} defaultValue={p?.description} /></label>
       <div className="form-grid"><label>Warranty<textarea name="warranty" defaultValue={p?.warranty} /></label><label>Delivery information<textarea name="delivery_info" defaultValue={p?.delivery_info} /></label></div>
-      <label>Specifications<textarea name="specifications" rows={5} defaultValue={mapText(p?.specifications)} placeholder={'Display = …\nProcessor = …\nBattery = …'} /><small>One Key = Value per line.</small></label>
+      <SpecificationFields name="specifications" values={p?.specifications} />
       <div className="form-grid"><MediaField name="cover_url" label="Cover image" value={p?.cover_url??''} /><MediaField name="model_url" label="Product GLB" kind="model" value={p?.model_url??''} /></div>
       <div className="inline-fields">{([['featured','Featured'],['bestseller','Best seller'],['published','Published']] as const).map(([key,label])=><label className="check-field" key={key}><input type="checkbox" name={key} defaultChecked={p?.[key]??false} />{label}</label>)}</div>
       {save.isError&&<ErrorMessage error={save.error} />}{saved&&<p role="status">Product saved.</p>}

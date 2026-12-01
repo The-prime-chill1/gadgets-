@@ -23,7 +23,7 @@ export default function Footer() {
     </div>
     <div className="footer-bottom">
       <span>© {new Date().getFullYear()} CHILL GADGETS</span>
-      <nav aria-label="Store policies"><Link to="/privacy-policy">Privacy policy</Link><Link to="/policies">Store policies</Link></nav>
+      <nav aria-label="Store policies"><Link to="/privacy-policy">Privacy policy</Link><Link to="/policies">Store policies</Link><Link to="/terms">Terms of use</Link></nav>
       <a href="https://chilltechltd.com" target="_blank" rel="noreferrer">Built and Powered by CHILL TECH LTD <ArrowUpRight size={13} aria-hidden="true" /></a>
     </div>
   </div></footer>
