@@ -1,8 +1,8 @@
 export const resetPasswordPath = '/reset-password'
 
-export function readPasswordLink(params: URLSearchParams): { token: string; type: 'recovery' | 'invite' } | null {
+export function readPasswordLink(params: URLSearchParams, defaultType?: 'recovery'): { token: string; type: 'recovery' | 'invite' } | null {
   const token = params.get('token_hash')
-  const type = params.get('type')
+  const type = params.get('type') ?? defaultType
   if (token && (type === 'recovery' || type === 'invite')) return { token, type }
   return null
 }
@@ -13,7 +13,8 @@ export function normalizePasswordCallback() {
   if (!['', '/login', '/auth/callback', '/auth/confirm', resetPasswordPath].includes(landing)) return
 
   const fragment = new URLSearchParams(url.hash.slice(1))
-  const passwordLink = readPasswordLink(fragment) ?? readPasswordLink(url.searchParams)
+  const defaultType = landing === resetPasswordPath ? 'recovery' : undefined
+  const passwordLink = readPasswordLink(fragment, defaultType) ?? readPasswordLink(url.searchParams, defaultType)
   const code = url.searchParams.get('code')
   const flowId = url.searchParams.get('sb_flow_id')
   const hasError = [url.searchParams, fragment].some(params => params.has('error') || params.has('error_code'))

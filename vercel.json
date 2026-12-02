@@ -30,7 +30,8 @@
       "src": "/(?:(?:admin|account|cart|checkout|order-success|wishlist|login|signup|forgot-password|reset-password|auth)(?:/.*)?|app(?:-private)?\\.html|404\\.html)$",
       "headers": {
         "X-Robots-Tag": "noindex, nofollow",
-        "Referrer-Policy": "no-referrer"
+        "Referrer-Policy": "no-referrer",
+        "Cache-Control": "no-store"
       },
       "continue": true
     },
