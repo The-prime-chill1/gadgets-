@@ -17,12 +17,15 @@ Run `npm ci` and `npm run dev`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLI
 
 ### Supabase email links
 
-In **Authentication → Email Templates**, use the following link targets to let recipients open the password form in any browser. The store verifies the link when they submit the new password. If you use Supabase's default recovery template, request and open the reset email in the same browser. Configure transactional email delivery for staff inboxes.
+In **Authentication → Email Templates**, paste [`templates/supabase-reset-password.html`](templates/supabase-reset-password.html) into **Reset password** and [`templates/supabase-invite-user.html`](templates/supabase-invite-user.html) into **Invite user**. These templates send staff directly to the password form, even in a different browser. The store verifies the one-time token only when the new password is submitted, so opening or prefetching the form does not consume it.
 
-- For **Invite user**, use `{{ .SiteURL }}/reset-password#token_hash={{ .TokenHash }}&type=invite`.
-- For **Reset password**, use `{{ .SiteURL }}/reset-password#token_hash={{ .TokenHash }}&type=recovery`.
+Save the templates and request a fresh email. Previously sent links retain their original destination; links from the default PKCE template need to be opened in the browser that requested them. Disable link rewriting and click tracking in your transactional email provider for these messages.
 
-Request a fresh email after updating the settings. Previously sent links retain their original destination.
+### Search and social previews
+
+The Vite build emits route-specific HTML metadata for the main pages and published catalogue, along with `sitemap.xml` and `robots.txt`. The Vercel routes serve that metadata before the storefront JavaScript runs. Rebuild after changing published product titles or adding products. Keep `VITE_SITE_URL` set to the canonical storefront origin if the domain changes.
+
+Glacier is the storewide share card. The production JPEGs are in `public/images/social`: `glacier-og.jpg` is 1200 × 630 and `glacier-x.jpg` is 1200 × 600. To regenerate them, run `python scripts/render-glacier.py` with Pillow and the Segoe UI Bold font installed. `GLACIER_FONT_DIR` overrides the Windows font directory.
 
 ## Commerce and media
 
@@ -31,6 +34,8 @@ Checkout calls a PostgreSQL RPC through Supabase. The database calculates all pr
 The storefront collects no online payment. Payment transaction and refund tables are available for a future provider. A future Paystack integration must initialize transactions server-side, validate webhook signatures and verified amount/currency/reference, and apply payment state idempotently. Configure public endpoint rate limits at the chosen gateway before exposing the site to traffic.
 
 In Admin → Orders → New order, select in-stock SKUs and enter the customer's delivery information. After saving, use Order photos to add attachments to the order. This flow reserves inventory with the same database checks as storefront checkout. Order photos are kept in a private storage bucket.
+
+For admin cleanup, apply `supabase/migrations/20261201214124_admin_delete_order.sql` before deploying the new controls. Cancel an unpaid test order first so inventory is restored, then remove its private photo attachments and delete the order. Orders with payment history cannot be deleted. Customers are grouped by checkout email; deleting a customer removes all associated orders only if every order qualifies. It does not delete login accounts.
 
 New orders can email verified administrators through the private Supabase notification migration. Configure the Resend API key and sender address in Supabase Vault. The notification job runs separately from checkout.
 

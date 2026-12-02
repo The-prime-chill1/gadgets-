@@ -1,11 +1,14 @@
 ﻿import { useId, useState } from 'react'
 import { Navigate, Link, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { isAuthApiError } from '@supabase/supabase-js'
 import { useForm, type UseFormRegisterReturn } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowRight, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { readPasswordLink, resetPasswordPath } from '@/lib/passwordLinks'
+import { resetCallbackResult, type ResetCallbackResult } from '@/lib/supabase'
 import { changePassword, login, logout, recoveryUrl, sendRecovery, verifyPasswordLink } from '@/services/auth'
 import { ErrorMessage, Spinner } from '@/components/common/Feedback'
 import Seo from '@/components/common/Seo'
@@ -51,6 +54,7 @@ export default function AuthPage({ mode }: { mode: Mode }) {
   const [error, setError] = useState<Error>()
   const [invalidLink, setInvalidLink] = useState<string>()
   const [leaving, setLeaving] = useState(false)
+  const [callbackState, setCallbackState] = useState<ResetCallbackResult | 'pending' | undefined>(resetCallbackResult ? 'pending' : undefined)
   const { user, loading, recovery, startRecovery, finishRecovery } = useAuth()
   const navigate = useNavigate()
   const { state, search, hash } = useLocation()
@@ -60,6 +64,12 @@ export default function AuthPage({ mode }: { mode: Mode }) {
   const linkLocation = search + hash
   const resetError = invalidLink === linkLocation || [query, fragment].some(params => params.has('error') || params.has('error_code'))
   const canSetPassword = !resetError && (passwordLink || (user && recovery))
+  const waitingForReset = loading || (!passwordLink && callbackState === 'pending')
+  const resetHelp = resetError || callbackState === 'failed'
+    ? 'This reset link is invalid, expired, or already used.'
+    : callbackState === 'wrong-browser'
+      ? 'This older reset link needs the browser that requested it.'
+      : 'No reset link was found. Use the button in your latest password reset email.'
   const onRecoveryOrigin = window.location.origin === new URL(recoveryUrl).origin
   const from = typeof state?.from === 'string' && /^\/admin(?:\/|$)/.test(state.from) && !state.from.includes('\\')
     ? state.from : '/admin'
@@ -67,6 +77,17 @@ export default function AuthPage({ mode }: { mode: Mode }) {
     resolver: zodResolver(schema(mode)),
     defaultValues: { email: '', password: '', confirmation: '', remember: false },
   })
+
+  useEffect(() => {
+    if (mode !== 'reset-password' || !resetCallbackResult) return
+    let active = true
+    void resetCallbackResult.then(result => {
+      if (!active) return
+      if (result === 'verified') startRecovery()
+      setCallbackState(result)
+    })
+    return () => { active = false }
+  }, [mode, startRecovery])
 
   if (mode === 'login' && user) return <Navigate to={recovery ? resetPasswordPath : from} replace />
 
@@ -79,15 +100,18 @@ export default function AuthPage({ mode }: { mode: Mode }) {
         navigate(from, { replace: true })
       } else if (mode === 'forgot-password') {
         await sendRecovery(values.email)
-        setNotice('If this email has an admin account, a reset link is on its way. Open the latest email in this browser.')
+        setNotice('If this email has an admin account, a reset link is on its way. Open the latest email to set your new password.')
       } else {
         if (resetError || !canSetPassword) return
         if (passwordLink) {
           try {
             await verifyPasswordLink(passwordLink.token, passwordLink.type)
-          } catch {
-            setInvalidLink(linkLocation)
-            return
+          } catch (failure) {
+            if (isAuthApiError(failure) && ['otp_expired', 'access_denied'].includes(failure.code ?? '')) {
+              setInvalidLink(linkLocation)
+              return
+            }
+            throw failure
           }
           startRecovery()
           navigate(resetPasswordPath, { replace: true })
@@ -126,10 +150,9 @@ export default function AuthPage({ mode }: { mode: Mode }) {
         {mode === 'login' && <p>Sign in to manage the store.</p>}
         {mode === 'forgot-password' && !onRecoveryOrigin
           ? <a className="button primary" href={recoveryUrl}>Continue to password recovery <ArrowRight size={16} /></a>
-          : mode === 'reset-password' && (loading || !canSetPassword)
-          ? loading ? <Spinner /> : resetError
-            ? <p role="alert">This link is invalid or has expired. <Link className="accent" to="/forgot-password">Request another link.</Link></p>
-            : <p>Open the latest reset link in the browser where you requested it. <Link className="accent" to="/forgot-password">Request another link.</Link></p>
+          : mode === 'reset-password' && (waitingForReset || !canSetPassword)
+          ? waitingForReset ? <Spinner />
+            : <p role="alert">{resetHelp} <Link className="accent" to="/forgot-password">Request another link.</Link></p>
           : <form className="stack" onSubmit={submit}>
             {mode !== 'reset-password' && <label>Email
               <input type="email" autoComplete={mode === 'login' ? 'username' : 'email'}

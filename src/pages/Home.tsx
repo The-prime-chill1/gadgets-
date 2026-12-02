@@ -9,7 +9,7 @@ import { getCategories, getPromotions, getReviews, StoreSetupError, subscribe, t
 import { ErrorMessage, Skeletons } from '@/components/common/Feedback'
 import Seo from '@/components/common/Seo'
 import ProductCard from '@/components/products/ProductCard'
-import { conceptImage, iphoneFinishes } from '@/components/three/showcaseFinishes'
+import { iphoneFinishes } from '@/components/three/showcaseFinishes'
 
 const categories = [
   { slug: 'phones', name:'Phones', copy:'Premium smartphones for every need.', href:'/shop/phones' },
@@ -82,7 +82,7 @@ export default function Home() {
   const reviews = useQuery({queryKey:['reviews'],queryFn:()=>getReviews()}).data ?? []
   const reduced = useReducedMotion()
   return <>
-    <Seo title="" image={conceptImage()} /><Hero settings={settings} />
+    <Seo /><Hero settings={settings} />
     <section className="trust-strip" aria-label="Shopping benefits"><div className="shell trust-grid">{benefits.map(({Icon,title,copy}) => <div key={title}><span className="trust-icon"><Icon size={22} strokeWidth={1.65} /></span><span><strong>{title}</strong><small>{copy}</small></span></div>)}</div></section>
     <section id="categories" className="category-section"><div className="shell">
       <div className="section-heading"><div><div className="eyebrow section-eyebrow"><Zap size={13} fill="currentColor" /> FIND YOUR NEXT UPGRADE</div><h2>Shop by category<span>.</span></h2></div><Link className="text-link" to="/shop">Explore all products <ArrowUpRight size={17} /></Link></div>

@@ -1,10 +1,10 @@
 import { useState,type FormEvent } from 'react'
 import { useMutation,useQuery } from '@tanstack/react-query'
-import { Link,useParams,useSearchParams } from 'react-router-dom'
+import { Link,useNavigate,useParams,useSearchParams } from 'react-router-dom'
 import { Mail,MessageCircle,Phone,Plus } from 'lucide-react'
 import { AdminDataError,AdminTitle,Pages,useAdminRefresh,formText } from '../components/AdminUI'
 import { Dialog,Empty,ErrorMessage,Spinner } from '@/components/common/Feedback'
-import { getAdminOrders,getCustomers,getInventory,getStockHistory,adjustStock,updateStatus,type AdminCustomer } from '@/services/admin'
+import { getAdminOrders,getCustomers,getInventory,getStockHistory,adjustStock,updateStatus,deleteOrder,deleteOrderCustomer,type AdminCustomer } from '@/services/admin'
 import { getOrder } from '@/services/customer'
 import { money,titleCase,whatsapp } from '@/lib/format'
 import { statuses,type Order,type Status } from '@/types/store'
@@ -30,10 +30,13 @@ export function AdminOrders() {
 }
 export function AdminOrder() {
   const {id=''}=useParams()
+  const navigate=useNavigate()
   const q=useQuery({queryKey:['admin-order',id],queryFn:()=>getOrder(id)})
   const refresh=useAdminRefresh()
   const update=useMutation({mutationFn:(status:Status)=>updateStatus(id,status),onSuccess:refresh})
+  const remove=useMutation({mutationFn:()=>deleteOrder(id),onSuccess:()=>{navigate('/admin/orders',{replace:true});refresh()}})
   const [cancel,setCancel]=useState(false)
+  const [deleting,setDeleting]=useState(false)
   if(q.isPending)return <Spinner />
   if(q.isError)return <ErrorMessage error={q.error} />
   if(!q.data)return <Empty title="Order unavailable" />
@@ -44,9 +47,11 @@ export function AdminOrder() {
     <section className="panel stack"><h2>Delivery and contact</h2><strong>{o.customer_name}</strong><p>{o.address}, {o.city}, {o.state}</p>{o.instructions&&<p>{o.instructions}</p>}<a className="text-link" href={'tel:+'+o.phone}><Phone size={16} />{o.phone}</a><a className="text-link" href={'mailto:'+o.email}><Mail size={16} />{o.email}</a><a className="text-link" href={whatsapp(o.whatsapp,'Hello '+o.customer_name+', I am contacting you about CHILL GADGETS order '+o.reference+'.')} target="_blank" rel="noreferrer"><MessageCircle size={16} /> Contact on WhatsApp</a></section>
     <section className="panel stack"><h2>Order timeline</h2><Timeline status={o.status} history={o.order_status_history} />
       {o.status!=='delivered'&&o.status!=='cancelled'&&<div className="inline-fields"><button className="button primary" onClick={()=>update.mutate(next)} disabled={update.isPending}>Mark {titleCase(next)}</button><button className="button danger" onClick={()=>setCancel(true)} disabled={update.isPending}>Cancel order</button></div>}
+      {o.status==='cancelled'&&o.payment_status==='unpaid'&&<button className="button danger" onClick={()=>{remove.reset();setDeleting(true)}}>Delete order</button>}
       {update.isError&&<ErrorMessage error={update.error} />}
     </section>
     <OrderPhotos id={id} />
+    {deleting&&<Dialog title="Delete order permanently?" close={()=>{if(!remove.isPending)setDeleting(false)}}><div className="stack"><p>{o.reference} and its tracking history will be permanently removed. Stock was already restored when the order was cancelled.</p><button className="button danger" disabled={remove.isPending} onClick={()=>remove.mutate()}>{remove.isPending?'Deleting…':'Delete order permanently'}</button>{remove.isError&&<ErrorMessage error={remove.error} />}</div></Dialog>}
     {cancel&&<Dialog title="Cancel order?" close={()=>setCancel(false)}><div className="stack"><p>Reserved items will return to stock.</p><button className="button danger" disabled={update.isPending} onClick={()=>update.mutate('cancelled',{onSuccess:()=>setCancel(false)})}>Confirm cancellation</button>{update.isError&&<ErrorMessage error={update.error} />}</div></Dialog>}
   </div></>
 }
@@ -59,7 +64,16 @@ function CustomerOrders({customer}:{customer:AdminCustomer}) {
 export function AdminCustomers() {
   const [page,setPage]=useState(0)
   const [selected,setSelected]=useState<AdminCustomer>()
+  const [deleting,setDeleting]=useState(false)
   const q=useQuery({queryKey:['admin-customers',page],queryFn:()=>getCustomers(page)})
+  const refresh=useAdminRefresh()
+  const remove=useMutation({mutationFn:deleteOrderCustomer,onSuccess:()=>{setSelected(undefined);setDeleting(false);setPage(0);refresh()}})
+  function close() {
+    if(remove.isPending)return
+    setSelected(undefined)
+    setDeleting(false)
+    remove.reset()
+  }
   return <><AdminTitle title="Customers" /><section className="panel">
     {q.isPending ? <Spinner /> : q.isError ? <AdminDataError error={q.error} retry={() => void q.refetch()} feature="Customer history" />
       : !q.data.rows.length ? <Empty title="No customers yet" text="Customers appear here after placing an order." />
@@ -72,8 +86,9 @@ export function AdminCustomers() {
         </tr>)}</tbody>
       </table></div>}
     <Pages page={page} count={q.data?.count ?? 0} setPage={setPage} />
-  </section>{selected && <Dialog title={'Orders for ' + (selected.full_name || selected.email)} close={() => setSelected(undefined)} className="admin-dialog">
-    <CustomerOrders key={selected.id} customer={selected} />
+  </section>{selected && <Dialog title={deleting?'Delete customer and orders?':'Orders for ' + (selected.full_name || selected.email)} close={close} className="admin-dialog">
+    {deleting ? <div className="stack"><p>This removes {selected.email} from Customers by permanently deleting every order with that email. All orders must be cancelled and unpaid, with no payment records or photos. No login account is deleted.</p><div className="inline-fields"><button className="button subtle" disabled={remove.isPending} onClick={()=>{setDeleting(false);remove.reset()}}>Back to history</button><button className="button danger" disabled={remove.isPending||!selected.order_email} onClick={()=>{if(selected.order_email)remove.mutate(selected.order_email)}}>{remove.isPending?'Deleting…':'Delete customer and orders'}</button></div>{remove.isError&&<ErrorMessage error={remove.error} />}</div>
+      : <div className="stack"><CustomerOrders key={selected.id} customer={selected} />{selected.order_email&&<button className="button danger" onClick={()=>setDeleting(true)}>Delete customer and orders</button>}</div>}
   </Dialog>}</>
 }
 function StockDialog({id,sku,close}:{id:string;sku:string;close:()=>void}) {

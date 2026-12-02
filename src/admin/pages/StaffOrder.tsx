@@ -3,9 +3,9 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus, Upload, X } from 'lucide-react'
 import { AdminTitle, formText, useAdminRefresh } from '../components/AdminUI'
-import { ErrorMessage, Spinner } from '@/components/common/Feedback'
+import { Dialog, ErrorMessage, Spinner } from '@/components/common/Feedback'
 import { createStaffOrder, findOrderVariants } from '@/services/admin'
-import { getOrderPhotos, uploadOrderPhoto } from '@/services/media'
+import { deleteOrderPhoto, getOrderPhotos, uploadOrderPhoto } from '@/services/media'
 
 type Line = { variant_id: string; label: string; quantity: number; stock: number }
 const deliveryFields = [
@@ -90,10 +90,15 @@ export function OrderPhotos({ id }: { id: string }) {
   const client = useQueryClient()
   const key = ['admin-order-photos', id]
   const [progress, setProgress] = useState(0)
+  const [deleting, setDeleting] = useState<string>()
   const photos = useQuery({ queryKey: key, queryFn: () => getOrderPhotos(id), refetchInterval: 240_000 })
   const upload = useMutation({
     mutationFn: (file: File) => { setProgress(0); return uploadOrderPhoto(id, file, setProgress) },
     onSuccess: () => client.invalidateQueries({ queryKey: key }),
+  })
+  const remove = useMutation({
+    mutationFn: deleteOrderPhoto,
+    onSuccess: () => { setDeleting(undefined); return client.invalidateQueries({ queryKey: key }) },
   })
 
   return <section className="panel stack" id="order-photos" aria-labelledby="order-photos-title">
@@ -103,9 +108,12 @@ export function OrderPhotos({ id }: { id: string }) {
     {photos.isError && <ErrorMessage error={photos.error} />}
     {photos.data?.length === 0 && <p className="muted">No photos have been added.</p>}
     {Boolean(photos.data?.length) && <div className="order-photo-grid">{photos.data?.map((photo, index) =>
-      <a href={photo.url} target="_blank" rel="noreferrer" key={photo.url} aria-label={`Open order photo ${index+1}`}>
-        <img src={photo.url} alt={`Order photo ${index+1}`} loading="lazy" />
-      </a>)}</div>}
+      <div className="stack" key={photo.path}>
+        <a href={photo.url} target="_blank" rel="noreferrer" aria-label={`Open order photo ${index+1}`}>
+          <img src={photo.url} alt={`Order photo ${index+1}`} loading="lazy" />
+        </a>
+        <button className="button subtle" type="button" aria-label={`Delete order photo ${index+1}`} onClick={() => { remove.reset(); setDeleting(photo.path) }}>Remove photo</button>
+      </div>)}</div>}
     <label><span><Upload size={15} /> Upload photo</span>
       <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={upload.isPending}
         onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ''; if (file) upload.mutate(file) }} />
@@ -113,5 +121,10 @@ export function OrderPhotos({ id }: { id: string }) {
     {upload.isPending && <progress aria-label="Photo upload progress" value={progress} max={100} />}
     {upload.isError && <ErrorMessage error={upload.error} />}
     {upload.isSuccess && <p role="status">Photo added.</p>}
+    {deleting && <Dialog title="Remove order photo?" close={() => { if (!remove.isPending) setDeleting(undefined) }}><div className="stack">
+      <p>This permanently removes the attachment from the order.</p>
+      <button className="button danger" type="button" disabled={remove.isPending} onClick={() => remove.mutate(deleting)}>{remove.isPending ? 'Removing…' : 'Remove photo permanently'}</button>
+      {remove.isError && <ErrorMessage error={remove.error} />}
+    </div></Dialog>}
   </section>
 }

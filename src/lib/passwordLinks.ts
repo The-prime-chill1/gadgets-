@@ -14,17 +14,21 @@ export function normalizePasswordCallback() {
 
   const fragment = new URLSearchParams(url.hash.slice(1))
   const passwordLink = readPasswordLink(fragment) ?? readPasswordLink(url.searchParams)
-  const hasError = [url.searchParams, fragment].some(params => params.has('error_code'))
-  if (!passwordLink && !url.searchParams.get('code') && !hasError && fragment.get('type') !== 'recovery') return
+  const code = url.searchParams.get('code')
+  const flowId = url.searchParams.get('sb_flow_id')
+  const hasError = [url.searchParams, fragment].some(params => params.has('error') || params.has('error_code'))
+  const implicit = fragment.has('access_token') || fragment.has('refresh_token')
+  if (!passwordLink && !code && !hasError && !implicit) return
 
+  for (const key of ['token_hash', 'type', 'code', 'sb_flow_id']) url.searchParams.delete(key)
   if (passwordLink) {
-    // Keep the token out of later requests and leave verification until form submission.
-    url.searchParams.delete('token_hash')
-    url.searchParams.delete('type')
-    url.searchParams.delete('code')
-    url.searchParams.delete('sb_flow_id')
     url.hash = new URLSearchParams({ token_hash: passwordLink.token, type: passwordLink.type }).toString()
+    for (const key of ['error', 'error_code', 'error_description']) url.searchParams.delete(key)
+  } else if (implicit) {
+    url.hash = ''
+    url.searchParams.set('error_code', 'unsupported_reset_link')
   }
   url.pathname = resetPasswordPath
   if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
+  if (code && !passwordLink && !hasError && !implicit) return { code, flowId }
 }

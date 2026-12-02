@@ -21,7 +21,8 @@ export async function sendRecovery(email: string) {
 }
 
 export async function verifyPasswordLink(tokenHash: string, type: 'recovery' | 'invite') {
-  const data = checked(await supabase.auth.verifyOtp({ token_hash: tokenHash, type }))
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
+  if (error) throw error
   if (!data.session) throw new Error('This link is invalid or has expired.')
 }
 export const changePassword = async (password: string) => checked(await supabase.auth.updateUser({password}))

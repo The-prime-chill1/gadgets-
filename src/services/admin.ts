@@ -56,6 +56,8 @@ export const deleteVariant = async (id:string) => checked(await supabase.from('p
 export const saveImage = async (product_id:string,row:Omit<ProductImage,'id'>) => checked(await supabase.from('product_images').insert({...row,product_id}))
 export const deleteImage = async (id:string) => checked(await supabase.from('product_images').delete().eq('id',id))
 export const updateStatus = async (id:string,status:Status) => checked(await supabase.rpc('set_order_status',{p_id:id,p_status:status}))
+export const deleteOrder = async (id:string) => checked(await supabase.rpc('delete_order',{p_id:id}))
+export const deleteOrderCustomer = async (email:string) => checked(await supabase.rpc('delete_order_customer',{p_email:email}))
 export const adjustStock = async (id:string,delta:number,reason:string) => checked(await supabase.rpc('adjust_stock',{p_variant:id,p_delta:delta,p_reason:reason}))
 export async function getAdminOrders(filters:{search?:string;status?:string;date?:string;page?:number;user?:string;email?:string}={}) {
   let query=supabase.from('orders').select('*,order_items(*),order_status_history(*)',{count:'exact'}).order('created_at',{ascending:false}).order('id',{ascending:false})

@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js'
+import { createClient, isAuthPKCECodeVerifierMissingError } from '@supabase/supabase-js'
 import { normalizePasswordCallback } from './passwordLinks'
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -40,15 +40,29 @@ const authStorage = {
   },
 }
 
-normalizePasswordCallback()
+const passwordCallback = normalizePasswordCallback()
 
 export const supabase = createClient(url, key, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: true,
+    detectSessionInUrl: false,
     flowType: 'pkce',
     storage: authStorage,
     experimental: { appendPkceFlowIdToRedirects: true },
   },
 })
+
+export type ResetCallbackResult = 'verified' | 'wrong-browser' | 'failed'
+
+export const resetCallbackResult = passwordCallback ? completeResetCallback(passwordCallback) : undefined
+
+async function completeResetCallback({ code, flowId }: { code: string; flowId: string | null }): Promise<ResetCallbackResult> {
+  try {
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined)
+    if (isAuthPKCECodeVerifierMissingError(error)) return 'wrong-browser'
+    return !error && data.session && 'redirectType' in data && data.redirectType === 'recovery' ? 'verified' : 'failed'
+  } catch {
+    return 'failed'
+  }
+}

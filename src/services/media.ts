@@ -47,11 +47,14 @@ export async function uploadMedia(file: File, kind: MediaKind, progress: (value:
 export const uploadOrderPhoto = (order: string, file: File, progress: (value:number)=>void) =>
   uploadFile(file, 'image', orderBucket, order, progress)
 
+export const deleteOrderPhoto = async (path: string) =>
+  checked(await supabase.storage.from(orderBucket).remove([path]))
+
 export async function getOrderPhotos(order: string) {
   const bucket = supabase.storage.from(orderBucket)
   const objects = checked(await bucket.list(order, {limit: 100, sortBy: {column:'created_at',order:'asc'}})) ?? []
   const paths = objects.filter(file => file.id).map(file => order + '/' + file.name)
   if (!paths.length) return []
   const photos = checked(await bucket.createSignedUrls(paths, 300)) ?? []
-  return photos.flatMap(photo => photo.signedUrl ? [{ path: photo.path, url: photo.signedUrl }] : [])
+  return photos.flatMap(photo => photo.path && photo.signedUrl ? [{ path: photo.path, url: photo.signedUrl }] : [])
 }

@@ -22,17 +22,24 @@
       "continue": true
     },
     {
-      "src": "/(?:admin|account|cart|checkout|order-success|wishlist|login|signup|forgot-password|reset-password|auth)(?:/.*)?$",
+      "src": "/images/social/glacier-(?:og|x)\\.jpg$",
+      "headers": { "Cache-Control": "public, max-age=86400" },
+      "continue": true
+    },
+    {
+      "src": "/(?:(?:admin|account|cart|checkout|order-success|wishlist|login|signup|forgot-password|reset-password|auth)(?:/.*)?|app(?:-private)?\\.html|404\\.html)$",
       "headers": {
         "X-Robots-Tag": "noindex, nofollow",
         "Referrer-Policy": "no-referrer"
       },
       "continue": true
     },
+    {"src": "/privacy/?$", "headers": {"Location": "/privacy-policy"}, "status": 301},
+    {"src": "/policy/?$", "headers": {"Location": "/policies"}, "status": 301},
     {"handle": "filesystem"},
-    {"src": "/auth/(?:callback|confirm)/?$", "dest": "/index.html"},
-    {"src": "/(?:shop|product|admin|account)(?:/.*)?$", "dest": "/index.html"},
-    {"src": "/(?:deals|compare|cart|checkout|order-success|track-order|about|contact|faq|privacy-policy|privacy|policies|policy|delivery|returns|terms|login|signup|forgot-password|reset-password|wishlist)/?$", "dest": "/index.html"},
-    {"src": "/[^.]*$", "dest": "/index.html", "status": 404}
+    {"src": "/(shop(?:/[a-z0-9-]+)?|product/[a-z0-9-]+|deals|compare|track-order|about|contact|faq|privacy-policy|policies|delivery|returns|terms)/?$", "dest": "/$1/index.html", "check": true},
+    {"src": "/(?:shop|product)(?:/.*)?$", "dest": "/app.html"},
+    {"src": "/(?:admin|account)(?:/.*)?$|/(?:auth/(?:callback|confirm)|cart|checkout|order-success|login|signup|forgot-password|reset-password|wishlist)/?$", "dest": "/app-private.html"},
+    {"src": "/[^.]*$", "dest": "/404.html", "status": 404}
   ]
 }

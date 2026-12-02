@@ -11,6 +11,7 @@ import { useSettings } from '@/hooks/useCatalogue'
 import { useAuth } from '@/hooks/useAuth'
 import { useReducedMotion } from 'framer-motion'
 import { titleCase } from '@/lib/format'
+import { getSiteOrigin } from '@/lib/site'
 import { conceptFinishes, conceptImage } from '@/components/three/showcaseFinishes'
 
 const ConceptScene = lazy(()=>import('@/components/three/ConceptScene'))
@@ -23,7 +24,7 @@ function Concept() {
   const [inspect,setInspect] = useState(false)
   const reduced = useReducedMotion()
   return <section className="shell page">
-    <Seo title="iPhone 18 Pro Max concept" image={conceptImage(finish)} />
+    <Seo />
     <div className="breadcrumb"><Link to="/">Home</Link> / iPhone 18 Pro Max concept</div>
     <div className="product-detail"><div className="detail-visual concept-preview">
       <img src={conceptImage(finish)} alt={finish.name + ' iPhone 18 Pro Max concept'} className="hero-poster" fetchPriority="high" />
@@ -69,9 +70,19 @@ export default function Product() {
   const p=query.data
   if (!p) return <div className="shell page"><Seo title="Product unavailable" privatePage /><div className="page-intro"><h1>Product unavailable<span>.</span></h1></div><Link to="/shop" className="button primary">Explore the store</Link></div>
   const v=preferredVariant(activeVariants(p))
-  const structured=p.demo?undefined:{'@context':'https://schema.org','@type':'Product',name:p.name,description:p.description,image:p.cover_url || undefined,brand:{'@type':'Brand',name:p.brands.name},sku:v?.sku,offers:v?{'@type':'Offer',price:v.price/100,priceCurrency:currency,availability:'https://schema.org/'+(v.stock?'InStock':'OutOfStock')}:undefined}
+  const origin = getSiteOrigin(import.meta.env.VITE_SITE_URL)
+  const productUrl = new URL('/product/' + encodeURIComponent(p.slug), origin).href
+  const productImage = v?.image_url || p.cover_url
+  let image: string | undefined
+  if (productImage) {
+    try {
+      const candidate = new URL(productImage, origin)
+      if (candidate.protocol === 'https:') image = candidate.href
+    } catch { image = undefined }
+  }
+  const structured=p.demo?undefined:{'@context':'https://schema.org','@type':'Product',name:p.name,description:p.description,image,brand:{'@type':'Brand',name:p.brands.name},sku:v?.sku,offers:v?{'@type':'Offer',url:productUrl,price:v.price/100,priceCurrency:currency,availability:'https://schema.org/'+(v.stock?'InStock':'OutOfStock')}:undefined}
   return <div className="shell page">
-    <Seo title={p.name} description={p.description} image={p.cover_url ?? undefined} structured={structured} privatePage={p.demo} />
+    <Seo title={p.name} description={p.description} structured={structured} product privatePage={p.demo} />
     <div className="breadcrumb"><Link to="/">Home</Link><span>/</span><Link to={'/shop/'+p.categories.slug}>{p.categories.name}</Link><span>/</span>{p.name}</div>
     <ProductConfiguration key={p.id + ':' + params.get('variant')} product={p} initial={params.get('variant') ?? undefined} />
     {(Object.keys(p.specifications).length > 0 || p.warranty || p.delivery_info) && <section className="product-information"><h2>Product information</h2><dl className="specs">{Object.entries({...p.specifications,warranty:p.warranty,delivery:p.delivery_info}).filter(([,value])=>value).map(([key,value])=><div key={key}><dt>{titleCase(key)}</dt><dd>{value}</dd></div>)}</dl></section>}

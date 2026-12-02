@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en-NG">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Social Preview Studio — Chill Gadgets</title>
+<style>
+@font-face{font-family:Instrument;src:url('./public/fonts/instrument-sans.woff2');font-weight:400 700;font-display:swap}
+@font-face{font-family:Space;src:url('./public/fonts/space-grotesk.woff2');font-weight:400 700;font-display:swap}
+:root{font-family:Instrument,Arial,sans-serif;color:#17191b;background:#efefeb;--line:#cdd0c9;--muted:#515651}
+*{box-sizing:border-box}body{margin:0}button{font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #2253ce;outline-offset:4px}img{display:block;max-width:100%}p{margin:0}
+.shell{width:min(1320px,calc(100% - clamp(32px,8vw,128px)));margin-inline:auto}.mono{font:600 .72rem/1.35 Space,monospace;letter-spacing:.13em;text-transform:uppercase}
+.mast{min-height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}.mast .mono{color:var(--muted);text-align:right}
+.brand{display:flex;align-items:center;gap:.55em;font:700 1rem/1 Space,sans-serif;letter-spacing:-.05em;white-space:nowrap}.bolt{width:1.7em;height:1.7em;border-radius:.4em;background:#151719;color:#fff;padding:.25em;flex:none}.bolt,.oversized{fill:currentColor}
+.intro{display:grid;grid-template-columns:1fr minmax(210px,320px);align-items:end;gap:28px;padding:clamp(44px,8vw,106px) 0 clamp(34px,5vw,65px)}.intro .mono{display:inline-block;border-radius:80px;padding:.52em 1em;background:#aefd86}
+h1{font-size:clamp(3.35rem,9.9vw,9rem);line-height:.79;letter-spacing:-.105em;margin:.21em 0 .09em}h1 em{font-style:normal;color:#486449}.intro p{max-width:33ch;color:var(--muted);line-height:1.55;font-size:clamp(.98rem,1.5vw,1.16rem)}
+.toolbar{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;border-block:1px solid var(--line);padding:13px 0;margin-bottom:24px}.tools{display:flex;gap:4px;background:#e3e5df;padding:4px;border-radius:50px}.tools button,.action{background:transparent;border:0;border-radius:50px;padding:.58em .9em;color:inherit;font-weight:700;font-size:.88rem}.tools button[aria-pressed=true],.action:hover{background:#151719;color:white}.action{border:1px solid var(--line)}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2vw,28px);padding-bottom:45px}.concept{min-width:0;background:#fdfdf9;border:1px solid var(--line);border-radius:18px;overflow:hidden}.caption{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:clamp(14px,2vw,23px);align-items:center}.caption .mono,.caption p{color:var(--muted);grid-column:1/-1}.caption h2{margin:0;font-size:clamp(1.3rem,2.2vw,2rem);letter-spacing:-.06em;line-height:.95}.caption p{font-size:.92rem;line-height:1.4}.caption button{grid-column:2;grid-row:2}
+.stage{width:100%;aspect-ratio:1200/630;position:relative;overflow:hidden;container-type:inline-size}.art{position:absolute;inset:0;overflow:hidden;isolation:isolate}.art .brand{position:absolute;left:6%;top:10%;font-size:3.15cqw;z-index:3}.art .copy{position:absolute;left:6%;top:36%;z-index:2}.art strong{display:block;font-size:8.1cqw;line-height:.84;letter-spacing:-.085em}.art small{display:block;font:700 1.65cqw/1.22 Space,sans-serif;letter-spacing:.12em;text-transform:uppercase;margin-top:4cqw}.art .tag{position:absolute;bottom:8%;right:5%;font:600 1.45cqw/1.4 Space,sans-serif;letter-spacing:.15em;text-transform:uppercase;z-index:3}.phone{position:absolute;object-fit:contain;height:100%;width:auto;z-index:1}.disc{position:absolute;aspect-ratio:1;border-radius:50%;pointer-events:none}
+.glacier{color:#11283b;background:radial-gradient(ellipse at 67% 45%,#f6feff,#d9eff8 33%,#cfdfec 70%,#eaf1f6)}.glacier .bolt{background:#183c59}.glacier .disc{width:55%;right:0;top:-4%;border:1px solid #fff;box-shadow:0 0 0 3.2cqw #ffffff35,0 0 0 7cqw #ffffff30}.glacier .phone.back{height:82%;right:18%;top:9%;transform:rotate(-15deg)}.glacier .phone.front{height:84%;right:4%;top:4%;transform:rotate(12deg)}.glacier .phone{filter:drop-shadow(0 2.5cqw 2cqw #234d7164)}.glacier strong span,.glacier .tag{color:#255672}
+.night{color:#faf9ff;background:radial-gradient(ellipse at 75% 55%,#332a5c,#151729 38%,#090a11 71%)}.night .bolt,.signal .bolt{background:#fff;color:#151719}.night .disc{width:47%;top:0;right:3%;border:1px solid #a08cd6;box-shadow:0 0 2.2cqw #8c73dc,inset 0 0 2.2cqw #8c73dc;transform:rotate(-24deg) scaleY(.76)}.night .phone{height:110%;right:9%;top:-3%;transform:rotate(-26deg);filter:drop-shadow(0 1.6cqw 2cqw #090710)}.night strong span,.night .tag{color:#cfc0ff}
+.lineup{color:#f8ffef;background:#153728;background-image:linear-gradient(#ffffff17 1px,transparent 1px),linear-gradient(90deg,#ffffff17 1px,transparent 1px);background-size:5cqw 5cqw}.lineup .bolt{background:#d6ffa9;color:#173726}.lineup strong span{color:#d6ffa9}.windows{position:absolute;left:53%;top:9%;right:5%;bottom:14%;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:58fr 42fr;gap:.8cqw}.windows figure{margin:0;border-radius:1.1cqw;overflow:hidden;background:#b7c5ef}.windows figure:first-child{grid-row:span 2;background:#f1cdc3}.windows figure:last-child{background:#e3f0be}.windows img{width:100%;height:100%;object-fit:cover}.windows figure:first-child img{object-fit:contain;transform:scale(1.24) rotate(-12deg)}
+.signal{color:#f7ffd5;background:#1329a0}.signal .grid{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 2.1cqw,#bfd1ff25 2.14cqw 2.22cqw)}.signal .oversized{position:absolute;width:47%;height:115%;right:-2%;top:-7%;color:#d4ff63;transform:rotate(8deg);filter:drop-shadow(-2cqw 2cqw 0 #070e5e)}.signal strong{font-size:9.8cqw}
+.studio{color:#331c16;background:radial-gradient(ellipse at 62% 44%,#fff5e9,#ede3d0 56%,#e3cbb7)}.studio .bolt{background:#7e3d2b}.studio .disc{width:42%;right:6%;top:5%;background:#b7583b;box-shadow:inset 0 0 4cqw #80391f40}.studio .phone.back{height:89%;top:0;right:20%;transform:rotate(-16deg)}.studio .phone.front{height:77%;top:14%;right:7%;transform:rotate(13deg)}.studio .phone{filter:drop-shadow(0 2cqw 1.6cqw #54291d60)}.studio strong span{color:#88422f}
+.edition{color:#0f191a;background:#d4e5e7}.edition .field{position:absolute;left:51%;top:0;right:0;bottom:0;background:repeating-radial-gradient(ellipse at 80% 80%,#e6fdff95 0 1px,transparent 2px 1.8cqw),#a9c3c8;clip-path:polygon(19% 0,100% 0,100% 100%,0 100%)}.edition .phone{top:6%;height:99%;right:5%;transform:rotate(17deg);filter:drop-shadow(0 1cqw 2cqw #12363c70)}.edition strong span{font-family:Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.08em}
+.mini{display:none;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:13px 15px;color:#263a30;background:#e5eee6;border-bottom:1px solid #c9d6cc;font-size:.9rem}.mini strong,.mini span{grid-column:1}.mini span{color:#43574b;font-size:.78rem;overflow-wrap:anywhere}.thumb{grid-row:1/3;grid-column:2;position:relative;width:62px;aspect-ratio:1;border-radius:7px;overflow:hidden}.thumb .stage{position:absolute;width:118px;height:100%;left:50%;transform:translateX(-50%)}.chat .mini{display:grid}.chat .concept>.stage{display:none}
+footer{padding:16px 0 32px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:17px;width:min(960px,calc(100% - 24px));padding:0;background:#fdfdf9;color:#17191b}dialog::backdrop{background:#111b18c9}dialog header,dialog .dialog-copy{padding:14px clamp(13px,3.5vw,26px);display:flex;justify-content:space-between;align-items:center;gap:12px}dialog h2{margin:0;font-size:clamp(1.3rem,3vw,2rem);letter-spacing:-.05em}dialog .dialog-copy{font-size:.95rem;line-height:1.4}
+@media(max-width:640px){.intro,.gallery{grid-template-columns:1fr}.intro{gap:18px}.mast{min-height:63px}.mast .mono{font-size:.58rem}.caption p{font-size:.86rem}.toolbar .mono{font-size:.66rem}.intro p{max-width:40ch}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="bolt" viewBox="0 0 40 40"><path d="M23 4 7 23h11l-1 13 16-19H22z"/></symbol></svg>
+<header class="mast shell"><span class="brand"><svg class="bolt" aria-hidden="true"><use href="#bolt"/></svg>CHILL GADGETS</span><span class="mono">Creative review / 01</span></header>
+<main class="shell">
+<section class="intro" aria-labelledby="title"><div><span class="mono">Open Graph / Social sharing</span><h1 id="title">First<br><em>impressions.</em></h1></div><p>Six directions for the card people see when you share Chill Gadgets. Preview each one wide or as a compact chat thumbnail, then send back the number you want to develop.</p></section>
+<div class="toolbar"><span class="mono">06 concepts · 1200 × 630 design canvas</span><div class="tools" role="group" aria-label="Preview format"><button type="button" data-view="wide" aria-pressed="true">Wide card</button><button type="button" data-view="chat" aria-pressed="false">Chat crop</button></div></div>
+<div class="gallery" id="gallery"></div>
+</main>
+<footer class="shell"><span class="mono">Chill Gadgets / Social Preview Studio</span><p>Concepts only. Chat layouts and crops vary by app.</p></footer>
+<dialog id="preview" aria-labelledby="preview-title"><header><h2 id="preview-title"></h2><form method="dialog"><button class="action">Close</button></form></header><div id="preview-art"></div><p class="dialog-copy" id="preview-note"></p></dialog>
+<script>
+const asset = './public/images/'
+const bolt = '<svg class="bolt" aria-hidden="true"><use href="#bolt"/></svg>'
+const phone = (src, variant = '') => `<img class="phone ${variant}" src="${asset}${src}.webp" alt="">`
+const circle = '<span class="disc"></span>'
+const concepts = [
+  {id:'glacier', name:'Glacier', kind:'Flagship / Recommended', headline:'Premium gadgets.<br><span>Trusted deals.</span>', note:'Ice blue, clean type and floating handsets. The clearest introduction to the store.', art:circle+phone('showcase-glacier','back')+phone('showcase-air-sky-blue','front')},
+  {id:'night', name:'After Hours', kind:'Cinematic / Dark', headline:'Tech worth<br><span>stopping for.</span>', note:'A violet light ring and a graphite handset give this a launch-night feel.', art:circle+phone('showcase-black')},
+  {id:'lineup', name:'The Lineup', kind:'Catalogue / Multi-category', headline:'Find your<br><span>next upgrade.</span>', note:'An editorial grid gives phones, laptops and accessories their own moment.', art:`<div class="windows"><figure><img src="${asset}showcase-burgundy.webp" alt=""></figure><figure><img src="${asset}laptops.webp" alt=""></figure><figure><img src="${asset}accessories.webp" alt=""></figure></div>`},
+  {id:'signal', name:'High Signal', kind:'Brand-first / Graphic', headline:'Good tech.<br>Stay chill.', note:'Electric blue, acid green and an oversized lightning bolt. No product shot needed.', art:'<span class="grid"></span><svg class="oversized" viewBox="0 0 40 40" aria-hidden="true"><use href="#bolt"/></svg>'},
+  {id:'studio', name:'Warm Studio', kind:'Editorial / Colour', headline:'Your next<br><span>everyday tech.</span>', note:'Terracotta and warm paper tones make the products feel tactile and approachable.', art:circle+phone('iphone-showcase/cosmic-orange','back')+phone('iphone-showcase/natural-titanium','front')},
+  {id:'edition', name:'The Edit', kind:'Minimal / Magazine', headline:'Good tech.<br><span>Better picks.</span>', note:'Serif lettering and a precision-line backdrop make the silver hardware feel like a design object.', art:'<span class="field"></span>'+phone('showcase-silver')},
+]
+const artwork = concept => `<div class="stage"><div class="art ${concept.id}" role="img" aria-label="${concept.name}: ${concept.headline.replace('<br>', ' ').replace(/<\/?span>/g, '')}">${concept.art}<span class="brand">${bolt}CHILL GADGETS</span><div class="copy"><strong>${concept.headline}</strong><small>Phones · Laptops · Accessories</small></div><span class="tag">CHILL GADGETS / NG</span></div></div>`
+const gallery = document.querySelector('#gallery')
+const preview = document.querySelector('#preview')
+gallery.innerHTML = concepts.map((concept, index) => `<article class="concept" id="${concept.id}">${artwork(concept)}<div class="mini"><strong>CHILL GADGETS — Premium gadgets. Trusted deals.</strong><span>gadgets-chilltechltd.vercel.app</span><div class="thumb" aria-hidden="true">${artwork(concept)}</div></div><div class="caption"><span class="mono">0${index+1} / ${concept.kind}</span><h2>${concept.name}</h2><button type="button" class="action" data-preview="${index}" aria-label="Inspect ${concept.name}">Inspect ↗</button><p>${concept.note}</p></div></article>`).join('')
+gallery.addEventListener('click', event => {
+  const button = event.target.closest('[data-preview]')
+  if (!button) return
+  const index = Number(button.dataset.preview)
+  const concept = concepts[index]
+  document.querySelector('#preview-title').textContent = `0${index+1} / ${concept.name}`
+  document.querySelector('#preview-art').innerHTML = artwork(concept)
+  document.querySelector('#preview-note').textContent = concept.note + ` To pick this direction, send back 0${index+1}.`
+  preview.showModal()
+})
+document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
+  gallery.classList.toggle('chat', button.dataset.view === 'chat')
+  document.querySelectorAll('[data-view]').forEach(option => option.setAttribute('aria-pressed', String(option === button)))
+}))
+</script>
+</body>
+</html>
