@@ -9,7 +9,7 @@ import { ArrowRight, Eye, EyeOff, LockKeyhole } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { readPasswordLink, resetPasswordPath } from '@/lib/passwordLinks'
 import { resetCallbackResult, type ResetCallbackResult } from '@/lib/supabase'
-import { changePassword, login, logout, recoveryUrl, sendRecovery, verifyPasswordLink, verifyRecoveryCode } from '@/services/auth'
+import { changePassword, login, logout, recoveryUrl, sendRecovery, verifyPasswordLink } from '@/services/auth'
 import { ErrorMessage, Spinner } from '@/components/common/Feedback'
 import Seo from '@/components/common/Seo'
 
@@ -21,9 +21,8 @@ const copy = {
   'reset-password': { heading: 'Set a new password.', action: 'Update password' },
 }
 
-const schema = (mode: Mode, needsCode: boolean) => z.object({
-  email: mode === 'reset-password' && !needsCode ? z.string() : z.string().trim().pipe(z.email().max(254)),
-  code: needsCode ? z.string().trim().regex(/^\d{6}$/, 'Enter the six-digit code from your reset email.') : z.string(),
+const schema = (mode: Mode) => z.object({
+  email: mode === 'reset-password' ? z.string() : z.string().trim().pipe(z.email().max(254)),
   password: mode === 'forgot-password' ? z.string() : z.string().min(mode === 'login' ? 1 : 8, mode === 'login' ? 'Enter your password.' : 'Use at least 8 characters.').max(128),
   confirmation: z.string(),
   remember: z.boolean(),
@@ -65,19 +64,19 @@ export default function AuthPage({ mode }: { mode: Mode }) {
   const linkLocation = search + hash
   const resetError = invalidLink === linkLocation || [query, fragment].some(params => params.has('error') || params.has('error_code'))
   const usableLink = resetError ? null : passwordLink
-  const needsCode = mode === 'reset-password' && !usableLink && !(user && recovery && !resetError)
-  const checkingLegacyLink = !passwordLink && callbackState === 'pending'
+  const canSetPassword = usableLink || (user && recovery && !resetError)
+  const checkingResetLink = !usableLink && (loading || callbackState === 'pending')
   const resetHelp = resetError || callbackState === 'failed'
     ? 'This reset link is invalid, expired, or already used.'
     : callbackState === 'wrong-browser'
       ? 'This older link only works in the browser that requested it.'
-      : 'The reset link did not include a valid reset token.'
+      : 'Open the Set a new password button directly from your reset email.'
   const onRecoveryOrigin = window.location.origin === new URL(recoveryUrl).origin
   const from = typeof state?.from === 'string' && /^\/admin(?:\/|$)/.test(state.from) && !state.from.includes('\\')
     ? state.from : '/admin'
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<Values>({
-    resolver: zodResolver(schema(mode, needsCode)),
-    defaultValues: { email: '', code: '', password: '', confirmation: '', remember: false },
+    resolver: zodResolver(schema(mode)),
+    defaultValues: { email: '', password: '', confirmation: '', remember: false },
   })
 
   useEffect(() => {
@@ -102,20 +101,16 @@ export default function AuthPage({ mode }: { mode: Mode }) {
         navigate(from, { replace: true })
       } else if (mode === 'forgot-password') {
         await sendRecovery(values.email)
-        setNotice('If this email has an admin account, a reset email is on its way. Open its link or use the code in the email.')
+        setNotice('If this email has an admin account, a reset link is on its way.')
       } else {
-        if (loading || checkingLegacyLink) return
-        if (usableLink || needsCode) {
+        if (loading || checkingResetLink || !canSetPassword) return
+        if (usableLink) {
           try {
-            if (usableLink) await verifyPasswordLink(usableLink.token, usableLink.type)
-            else await verifyRecoveryCode(values.email, values.code)
+            await verifyPasswordLink(usableLink.token, usableLink.type)
           } catch (failure) {
             if (isAuthApiError(failure) && (failure.status === 401 || failure.status === 403 || ['otp_expired', 'access_denied'].includes(failure.code ?? ''))) {
-              if (usableLink) {
-                setInvalidLink(linkLocation)
-                return
-              }
-              throw new Error('That code is incorrect, expired, or already used. Check your latest reset email.')
+              setInvalidLink(linkLocation)
+              return
             }
             throw failure
           }
@@ -160,17 +155,14 @@ export default function AuthPage({ mode }: { mode: Mode }) {
         {mode === 'login' && <p>Sign in to manage the store.</p>}
         {mode === 'forgot-password' && !onRecoveryOrigin
           ? <a className="button primary" href={recoveryUrl}>Continue to password recovery <ArrowRight size={16} /></a>
-          : mode === 'reset-password' && checkingLegacyLink ? <Spinner />
+          : mode === 'reset-password' && checkingResetLink ? <Spinner />
+          : mode === 'reset-password' && !canSetPassword
+          ? <p role="alert">{resetHelp} <Link className="accent" to="/forgot-password">Request a fresh link.</Link></p>
           : <form className="stack" onSubmit={submit}>
-            {needsCode && <p>{resetHelp} Enter the six-digit code from your latest reset email below. <Link className="accent" to="/forgot-password">Request a new email</Link> only if you don’t have a usable code.</p>}
-            {(mode !== 'reset-password' || needsCode) && <label>Email
+            {mode !== 'reset-password' && <label>Email
               <input type="email" autoComplete={mode === 'login' ? 'username' : 'email'}
                 aria-invalid={Boolean(errors.email)} {...register('email')} />
               {errors.email && <span className="field-error">{errors.email.message}</span>}
-            </label>}
-            {needsCode && <label>Reset code
-              <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} aria-invalid={Boolean(errors.code)} {...register('code')} />
-              {errors.code && <span className="field-error">{errors.code.message}</span>}
             </label>}
             {mode !== 'forgot-password' && <PasswordField label={mode === 'reset-password' ? 'New password' : 'Password'} field={register('password')}
               error={errors.password?.message} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />}
@@ -184,7 +176,6 @@ export default function AuthPage({ mode }: { mode: Mode }) {
             <button className="button primary" disabled={isSubmitting || leaving || (mode !== 'forgot-password' && loading)}>{isSubmitting && mode === 'reset-password' ? 'Updating password…' : copy[mode].action} <ArrowRight size={16} /></button>
           </form>}
         {error && <ErrorMessage error={error} />}
-        {mode === 'forgot-password' && onRecoveryOrigin && <p>Already have a reset code? <Link className="accent" to={resetPasswordPath}>Enter it here.</Link></p>}
         {mode === 'reset-password' && recovery
           ? <button className="button subtle auth-cancel" type="button" disabled={leaving || isSubmitting} onClick={() => void cancelRecovery()}>Cancel and sign out</button>
           : mode !== 'login' && <p><Link className="accent" to="/login">Back to admin sign in</Link></p>}

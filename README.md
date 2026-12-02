@@ -19,7 +19,7 @@ Run `npm ci` and `npm run dev`. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLI
 
 In **Authentication → Email Templates**, paste [`templates/supabase-reset-password.html`](templates/supabase-reset-password.html) into **Reset password** and [`templates/supabase-invite-user.html`](templates/supabase-invite-user.html) into **Invite user**. These templates send staff directly to the password form, even in a different browser. The store verifies the one-time token only when the new password is submitted, so opening or prefetching the form does not consume it.
 
-Save the templates and request a fresh email. If a mail app strips the reset link, enter the six-digit code printed in the same message at `/reset-password`. Using the link or code consumes the same one-time credential. Previously sent emails retain their original contents; links from the default PKCE template need the browser that requested them. Disable click tracking in your transactional email provider for these messages.
+Save the templates and open the button in the reset email to enter and confirm the new password. Previously sent emails retain their original contents; links from the default PKCE template need the browser that requested them. Disable click tracking in your transactional email provider for these messages.
 
 ### Search and social previews
 

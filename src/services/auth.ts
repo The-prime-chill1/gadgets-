@@ -1,4 +1,3 @@
-import type { VerifyOtpParams } from '@supabase/supabase-js'
 import { setAdminSessionPreference, supabase } from '@/lib/supabase'
 import { getSiteOrigin } from '@/lib/site'
 import { resetPasswordPath } from '@/lib/passwordLinks'
@@ -22,13 +21,11 @@ export async function sendRecovery(email: string) {
   if (error) throw error
 }
 
-async function verifyReset(params: VerifyOtpParams) {
-  const { data, error } = await supabase.auth.verifyOtp(params)
+export async function verifyPasswordLink(tokenHash: string, type: 'recovery' | 'invite') {
+  const { data, error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
   if (error) throw error
   if (!data.session) throw new Error('Could not verify the reset. Use the latest email.')
 }
 
-export const verifyPasswordLink = (tokenHash: string, type: 'recovery' | 'invite') => verifyReset({ token_hash: tokenHash, type })
-export const verifyRecoveryCode = (email: string, token: string) => verifyReset({ email, token, type: 'recovery' })
 export const changePassword = async (password: string) => checked(await supabase.auth.updateUser({password}))
 export function logout() { return supabase.auth.signOut({scope:'local'}).then(({error})=>{if(error) throw error}) }
